@@ -7,7 +7,7 @@ import { formatGHS } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import type { Order, VariantStock } from "@/lib/types";
 
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: { absolute: "Dashboard · INKOT Admin" } };
 
 interface Stats {
   revenue_pesewas: number; orders_paid: number; gross_profit_pesewas: number; units_sold: number;
@@ -61,7 +61,7 @@ export default async function Dashboard() {
           <p className="mb-4 text-sm font-semibold">Revenue — last 14 days</p>
           <div className="flex h-48 items-end gap-1.5">
             {s.daily.map((d) => (
-              <div key={d.day} className="group flex flex-1 flex-col items-center gap-1">
+              <div key={d.day} className="group flex h-full flex-1 flex-col items-center gap-1">
                 <div className="relative w-full flex-1">
                   <div className="absolute bottom-0 w-full rounded-t bg-flame/80 transition group-hover:bg-flame"
                     style={{ height: `${(d.revenue_pesewas / maxDay) * 100}%`, minHeight: d.revenue_pesewas ? 4 : 1 }} />
