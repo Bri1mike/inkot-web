@@ -1,0 +1,129 @@
+// Runs every migration + the seed against an in-memory Postgres (PGlite) with
+// small stand-ins for Supabase's auth/storage schemas, then exercises the
+// order and stock flows. Usage: npm run db:check
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const root = new URL("..", import.meta.url).pathname;
+const db = new PGlite();
+
+const supabaseStubs = `
+  create role anon nologin; create role authenticated nologin; create role service_role nologin;
+  create schema auth;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+  alter table storage.objects enable row level security;
+`;
+
+let failures = 0;
+const ok = (msg) => console.log("  ✓ " + msg);
+const fail = (msg) => { failures++; console.log("  ✗ " + msg); };
+async function expectError(sql, params, contains, label) {
+  try { await db.query(sql, params); fail(`${label} (expected error "${contains}")`); }
+  catch (e) { e.message.includes(contains) ? ok(label) : fail(`${label}: got "${e.message}"`); }
+}
+const one = async (sql, params) => (await db.query(sql, params)).rows[0];
+
+await db.exec(supabaseStubs);
+const migDir = join(root, "supabase/migrations");
+async function apply(label, sql) {
+  try { await db.exec(sql); console.log("applied " + label); }
+  catch (e) { console.error(`\n✗ ${label}: ${e.message}${e.where ? "\n  where: " + e.where : ""}`); process.exit(1); }
+}
+for (const f of readdirSync(migDir).sort()) await apply(f, readFileSync(join(migDir, f), "utf8"));
+await apply("seed.sql", readFileSync(join(root, "supabase/seed.sql"), "utf8"));
+console.log("");
+
+console.log("Catalogue & stock");
+const counts = await one(`select (select count(*) from products)::int p, (select count(*) from product_variants)::int v,
+  (select sum(on_hand) from stock_levels)::int units`);
+counts.p === 5 ? ok(`5 demo products, ${counts.v} variants, ${counts.units} units`) : fail(JSON.stringify(counts));
+
+const v = await one(`select id, sku from product_variants where sku = 'INK-TS-001-BLK-L'`);
+const zone = await one(`select id, fee_pesewas from delivery_zones order by sort_order limit 1`);
+const customer = { email: "Ama@Example.com", phone: "0241234567", full_name: "Ama Mensah", region: "Greater Accra",
+  city: "Accra", address_line: "12 Oxford St, Osu", gps_address: "ga-123-4567" };
+
+console.log("Checkout");
+const order = await one(`select * from place_order($1::jsonb, $2::jsonb, $3)`,
+  [JSON.stringify([{ variant_id: v.id, quantity: 2 }, { variant_id: v.id, quantity: 1 }]), JSON.stringify(customer), zone.id]);
+order.subtotal_pesewas === 3 * 8500 ? ok("price comes from the database and duplicate lines merge") : fail("subtotal " + order.subtotal_pesewas);
+order.total_pesewas === 3 * 8500 + zone.fee_pesewas ? ok("delivery fee added from zone") : fail("total");
+order.email === "ama@example.com" && order.gps_address === "GA-123-4567" ? ok("contact details normalised") : fail("normalise");
+let lvl = await one(`select on_hand, reserved from stock_levels where variant_id = $1`, [v.id]);
+lvl.reserved === 3 && lvl.on_hand === 12 ? ok("3 units reserved, on-hand untouched until payment") : fail(JSON.stringify(lvl));
+
+await expectError(`select place_order($1::jsonb, $2::jsonb, $3)`,
+  [JSON.stringify([{ variant_id: v.id, quantity: 10 }]), JSON.stringify(customer), zone.id], "OUT_OF_STOCK", "overselling is blocked");
+await expectError(`select place_order('[]'::jsonb, $1::jsonb, $2)`, [JSON.stringify(customer), zone.id], "CART_EMPTY", "empty cart rejected");
+
+console.log("Payment");
+await db.query(`update orders set paystack_reference = 'ref_1' where id = $1`, [order.id]);
+const paid = await one(`select * from confirm_order_payment('ref_1', $1, 'mobile_money', '{}'::jsonb)`, [order.total_pesewas]);
+paid.status === "paid" ? ok("order marked paid") : fail(paid.status);
+lvl = await one(`select on_hand, reserved from stock_levels where variant_id = $1`, [v.id]);
+lvl.on_hand === 9 && lvl.reserved === 0 ? ok("reservation converted to sale (12 → 9)") : fail(JSON.stringify(lvl));
+await one(`select * from confirm_order_payment('ref_1', $1, 'mobile_money', '{}'::jsonb)`, [order.total_pesewas]);
+const sales = await one(`select count(*)::int n from stock_movements where reference_id = $1 and movement_type = 'sale'`, [order.id]);
+sales.n === 1 ? ok("webhook + callback double-confirm is idempotent") : fail("sales rows " + sales.n);
+
+console.log("Underpayment & expiry");
+const o2 = await one(`select * from place_order($1::jsonb, $2::jsonb, $3)`,
+  [JSON.stringify([{ variant_id: v.id, quantity: 1 }]), JSON.stringify(customer), zone.id]);
+await db.query(`update orders set paystack_reference = 'ref_2' where id = $1`, [o2.id]);
+const under = await one(`select * from confirm_order_payment('ref_2', 100, 'card')`);
+under.status === "pending_payment" && under.needs_attention ? ok("underpayment flagged, not fulfilled") : fail(under.status);
+await db.query(`update orders set reserved_until = now() - interval '1 minute' where id = $1`, [o2.id]);
+const released = await one(`select release_expired_orders() n`);
+lvl = await one(`select reserved from stock_levels where variant_id = $1`, [v.id]);
+released.n === 1 && lvl.reserved === 0 ? ok("expired hold released back to stock") : fail(JSON.stringify({ released, lvl }));
+const late = await one(`select * from confirm_order_payment('ref_2', $1, 'card')`, [o2.total_pesewas]);
+const lateSale = await one(`select count(*)::int n from stock_movements where reference_id = $1 and movement_type = 'sale'`, [o2.id]);
+late.status === "paid" && lateSale.n === 1 ? ok("late payment accepted and stock taken when still free") : fail(late.status);
+
+console.log("Staff controls");
+const staff = await one(`insert into auth.users (email) values ('staff@inkot.test') returning id`);
+await db.query(`update profiles set role = 'staff' where id = $1`, [staff.id]);
+await expectError(`select adjust_stock($1, 5, 'adjustment', 'test')`, [v.id], "FORBIDDEN", "anonymous cannot adjust stock");
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [staff.id]);
+await expectError(`select adjust_stock($1, -1, 'adjustment', '')`, [v.id], "reason is required", "adjustments need a reason");
+const dmg = await one(`select * from adjust_stock($1, 2, 'damage', 'Torn seam')`, [v.id]);
+dmg.quantity === -2 && dmg.balance_after === 6 ? ok("damage write-off recorded with running balance") : fail(JSON.stringify(dmg));
+const diff = await one(`select record_stock_count($1, 10, 'Monthly count') d`, [v.id]);
+diff.d === 4 ? ok("stock-take records the difference (+4)") : fail("diff " + diff.d);
+await expectError(`update stock_movements set quantity = 99 where id = 1`, [], "append-only", "ledger cannot be edited");
+await expectError(`delete from stock_movements where id = 1`, [], "append-only", "ledger cannot be deleted");
+
+console.log("Purchase order & landed cost");
+const sup = await one(`select id from suppliers limit 1`);
+const po = await one(`insert into purchase_orders (supplier_id, status, currency, exchange_rate, shipping_pesewas, duties_pesewas)
+  values ($1, 'in_transit', 'CNY', 2.10, 20000, 10000) returning *`, [sup.id]);
+const v2 = await one(`select id, avg_cost_pesewas from product_variants where sku = 'INK-TS-001-OLV-M'`);
+const item = await one(`insert into purchase_order_items (purchase_order_id, variant_id, qty_ordered, unit_cost_foreign)
+  values ($1, $2, 100, 20) returning id`, [po.id, v2.id]);
+const landed = await one(`select receive_purchase_order_item($1, 60) c`, [item.id]);
+// 20 CNY × 2.10 = GH₵42.00 + (GH₵300 extras / 100 units = GH₵3.00) = 4500 pesewas
+landed.c === 4500 ? ok("landed cost = supplier price × rate + share of shipping & duties (GH₵45.00)") : fail("landed " + landed.c);
+const poState = await one(`select status from purchase_orders where id = $1`, [po.id]);
+poState.status === "partially_received" ? ok("partial receipt tracked") : fail(poState.status);
+await expectError(`select receive_purchase_order_item($1, 41)`, [item.id], "exceed", "cannot receive more than ordered");
+const avg = await one(`select avg_cost_pesewas a from product_variants where id = $1`, [v2.id]);
+avg.a === Math.round((12 * 4200 + 60 * 4500) / 72) ? ok(`weighted average cost updated (GH₵${(avg.a / 100).toFixed(2)})`) : fail("avg " + avg.a);
+
+console.log("Fulfilment");
+const shipped = await one(`select * from update_order_status($1, 'shipped', null, 'Handova', 'HV-001')`, [order.id]);
+shipped.status === "shipped" && shipped.tracking_code === "HV-001" ? ok("order shipped with courier & tracking") : fail(shipped.status);
+const before = await one(`select on_hand from stock_levels where variant_id = $1`, [v.id]);
+await db.query(`select update_order_status($1, 'refunded', 'Customer returned item')`, [order.id]);
+const after = await one(`select on_hand from stock_levels where variant_id = $1`, [v.id]);
+after.on_hand === before.on_hand + 3 ? ok("refund restocks items via a 'return' movement") : fail(`${before.on_hand} → ${after.on_hand}`);
+const stats = await one(`select admin_dashboard_stats(30) s`);
+typeof stats.s.stock_value_pesewas !== "undefined" ? ok("dashboard stats compute") : fail("stats");
+
+console.log(failures ? `\n${failures} check(s) failed` : "\nAll database checks passed");
+process.exit(failures ? 1 : 0);
