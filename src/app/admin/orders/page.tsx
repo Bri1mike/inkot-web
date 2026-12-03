@@ -21,7 +21,7 @@ const TABS = [
 type SP = Promise<{ status?: string; q?: string; attention?: string; page?: string }>;
 
 export default async function OrdersPage({ searchParams }: { searchParams: SP }) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "orders" });
   const sp = await searchParams;
   const tab = TABS.find((t) => t.key === sp.status) ?? TABS[0];
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);

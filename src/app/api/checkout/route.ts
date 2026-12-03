@@ -10,6 +10,7 @@ import type { Order } from "@/lib/types";
 const schema = z.object({
   items: z.array(z.object({ variantId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(50),
   zoneId: z.string().uuid(),
+  returnUrl: z.string().url().optional(), // mobile app deep link, must match APP_RETURN_URL_PREFIX
   customer: z.object({
     fullName: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(200),
@@ -37,14 +38,18 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please check your details and try again.", issues: parsed.error.flatten() }, { status: 400 });
   }
-  const { items, zoneId, customer } = parsed.data;
+  const { items, zoneId, customer, returnUrl } = parsed.data;
+  const appPrefix = process.env.APP_RETURN_URL_PREFIX; // e.g. "inkot://"
+  const safeReturn = returnUrl && appPrefix && returnUrl.startsWith(appPrefix) ? returnUrl : null;
   const phone = normaliseGhanaPhone(customer.phone);
   if (!phone) return NextResponse.json({ error: "Please enter a valid Ghana phone number, e.g. 024 123 4567." }, { status: 400 });
 
-  // Link the order to the signed-in customer, if any.
-  const { data: auth } = await (await createClient()).auth.getUser();
-
+  // Link the order to the signed-in customer, if any. Web uses the session cookie;
+  // the future mobile app sends "Authorization: Bearer <supabase access token>".
   const admin = createAdminClient();
+  const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const { data: auth } = bearer ? await admin.auth.getUser(bearer) : await (await createClient()).auth.getUser();
+
   const { data: order, error } = await admin.rpc("place_order", {
     p_items: items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
     p_customer: {
@@ -75,13 +80,18 @@ export async function POST(request: Request) {
       email: o.email,
       amountPesewas: o.total_pesewas,
       reference,
-      callbackUrl: `${env.siteUrl}/order/${o.order_number}?token=${o.access_token}`,
+      callbackUrl: safeReturn
+        ? `${safeReturn}${safeReturn.includes("?") ? "&" : "?"}order=${o.order_number}&token=${o.access_token}`
+        : `${env.siteUrl}/order/${o.order_number}?token=${o.access_token}`,
       metadata: { order_id: o.id, order_number: o.order_number, custom_fields: [
         { display_name: "Order", variable_name: "order_number", value: o.order_number },
         { display_name: "Phone", variable_name: "phone", value: o.phone },
       ] },
     });
-    return NextResponse.json({ authorizationUrl: init.data.authorization_url, orderNumber: o.order_number });
+    return NextResponse.json({
+      authorizationUrl: init.data.authorization_url, accessCode: init.data.access_code, reference,
+      orderNumber: o.order_number, orderToken: o.access_token, total: o.total_pesewas,
+    });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Payment service is unavailable right now. Your items are held for 30 minutes — please try again shortly." }, { status: 502 });

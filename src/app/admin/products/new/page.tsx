@@ -6,7 +6,7 @@ import type { Category, Collection } from "@/lib/types";
 export const metadata = { title: "New product" };
 
 export default async function NewProduct() {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "catalog" });
   const [{ data: categories }, { data: collections }] = await Promise.all([
     sb.from("categories").select("*").order("sort_order"), sb.from("collections").select("*").order("sort_order"),
   ]);

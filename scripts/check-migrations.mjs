@@ -88,7 +88,7 @@ late.status === "paid" && lateSale.n === 1 ? ok("late payment accepted and stock
 
 console.log("Staff controls");
 const staff = await one(`insert into auth.users (email) values ('staff@inkot.test') returning id`);
-await db.query(`update profiles set role = 'staff' where id = $1`, [staff.id]);
+await db.query(`update profiles set role = 'staff', permissions = '{inventory,orders,purchasing,reports}' where id = $1`, [staff.id]);
 await expectError(`select adjust_stock($1, 5, 'adjustment', 'test')`, [v.id], "FORBIDDEN", "anonymous cannot adjust stock");
 await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [staff.id]);
 await expectError(`select adjust_stock($1, -1, 'adjustment', '')`, [v.id], "reason is required", "adjustments need a reason");
@@ -124,6 +124,39 @@ const after = await one(`select on_hand from stock_levels where variant_id = $1`
 after.on_hand === before.on_hand + 3 ? ok("refund restocks items via a 'return' movement") : fail(`${before.on_hand} → ${after.on_hand}`);
 const stats = await one(`select admin_dashboard_stats(30) s`);
 typeof stats.s.stock_value_pesewas !== "undefined" ? ok("dashboard stats compute") : fail("stats");
+
+console.log("Operators & permissions");
+await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+const admin = await one(`insert into auth.users (email) values ('owner@inkot.test') returning id`);
+const op = await one(`insert into auth.users (email) values ('lister@inkot.test') returning id`);
+await db.query(`update profiles set role = 'admin' where id = $1`, [admin.id]);
+await db.query(`update profiles set role = 'staff', permissions = '{catalog}' where id = $1`, [op.id]);
+const asUser = (id) => db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [id]);
+await asUser(op.id);
+const perms = await one(`select has_permission('catalog') c, has_permission('inventory') i, has_permission('orders') o`);
+perms.c && !perms.i && !perms.o ? ok("operator has only the permissions granted") : fail(JSON.stringify(perms));
+await expectError(`select adjust_stock($1, 1, 'adjustment', 'x')`, [v.id], "inventory", "catalog-only operator cannot adjust stock");
+await expectError(`select update_order_status($1, 'delivered')`, [order.id], "orders", "catalog-only operator cannot change orders");
+await expectError(`select receive_purchase_order_item($1, 1)`, [item.id], "purchasing", "catalog-only operator cannot receive goods");
+const dash = await one(`select admin_dashboard_stats(30) s`);
+dash.s.revenue_pesewas === null && dash.s.can_see_financials === false ? ok("operator without 'reports' cannot see revenue or profit") : fail(JSON.stringify(dash.s).slice(0, 80));
+await expectError(`update profiles set permissions = '{catalog,inventory,orders}' where id = $1`, [op.id], "", "operator cannot give themselves more access");
+await asUser(admin.id);
+await db.query(`update profiles set permissions = '{catalog,inventory}' where id = $1`, [op.id]);
+ok("admin can change an operator's permissions");
+await asUser(op.id);
+const okAdj = await one(`select quantity from adjust_stock($1, 1, 'adjustment', 'Found one extra')`, [v.id]);
+okAdj.quantity === 1 ? ok("operator can adjust stock after being granted 'inventory'") : fail("adj");
+await asUser(admin.id);
+await db.query(`update profiles set is_active = false where id = $1`, [op.id]);
+await asUser(op.id);
+const susp = await one(`select is_staff() s, has_permission('catalog') c`);
+!susp.s && !susp.c ? ok("suspended operator loses all access immediately") : fail(JSON.stringify(susp));
+await asUser(admin.id);
+await expectError(`update profiles set role = 'customer' where id = $1`, [admin.id], "own admin", "admin cannot lock themselves out");
+const log = await one(`select count(*)::int n, count(*) filter (where table_name = 'profiles')::int p, count(*) filter (where table_name = 'stock_movements' and actor_name = 'lister@inkot.test')::int s from audit_log`);
+log.p >= 2 && log.s >= 1 ? ok(`activity log records who did what (${log.n} entries)`) : fail(JSON.stringify(log));
+await expectError(`delete from audit_log`, [], "append-only", "activity log cannot be erased");
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll database checks passed");
 process.exit(failures ? 1 : 0);

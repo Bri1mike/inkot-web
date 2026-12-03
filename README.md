@@ -27,7 +27,7 @@ All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Pric
 
 ### 1. Create the Supabase project
 1. Create a project at [supabase.com](https://supabase.com). Pick a region close to Ghana, such as `eu-west` (London/Frankfurt).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001`, then `…0002`, then `…0003`).
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0004`).
 3. *(Optional)* Run `supabase/seed.sql` to load 5 demo products with stock. You can archive them later.
 4. Go to **Authentication → URL Configuration**:
    - Site URL: your domain (e.g. `https://inkot.com.gh`)
@@ -62,7 +62,10 @@ npm run db:check   # runs the migrations + 24 business-logic checks in an in-mem
    ```sql
    update public.profiles set role = 'admin' where email = 'you@example.com';
    ```
-3. Open `/admin`. From **Settings → Team access** you can then give staff access to anyone who has signed in.
+3. Open `/admin` → **Team** to invite operators.
+
+### 4b. Email (required before inviting operators)
+Supabase's built-in email is rate-limited and meant only for testing. Before launch, go to **Authentication → Emails → SMTP Settings** and connect a real email provider (e.g. Resend, Brevo, Postmark, or Google Workspace SMTP) using an address like `no-reply@your-domain`. Invites, sign-in links and password resets all use it.
 
 ### 5. Paystack
 - In **Paystack → Settings → API Keys & Webhooks**, set the webhook URL to
@@ -78,6 +81,21 @@ npm run db:check   # runs the migrations + 24 business-logic checks in an in-mem
 3. Deploy, then point your domain at it and update `NEXT_PUBLIC_SITE_URL`, the Supabase redirect URLs and the Paystack webhook to the live domain.
 
 ---
+
+## Team: admins and operators
+
+| Role | What they can do |
+|---|---|
+| **Admin** (owner) | Everything, including creating other admins. |
+| **Operator** | Only the areas ticked for them. They only see those sections in the menu, and the database blocks everything else even if someone tries to bypass the website. |
+
+Operator permissions: **Orders**, **Products**, **Inventory**, **Purchasing**, **Financial reports** (revenue, profit, cost prices), **Delivery settings**, **Team** (invite and manage other operators, but not admins).
+Presets make onboarding one click: *Product lister*, *Fulfilment / dispatch*, *Customer service*, *Warehouse & purchasing*, *Store manager*.
+
+- **Invite:** Admin → Team → enter name and email, tick areas → *Send invite*. They get an email, set a password, and land on a welcome page listing their access.
+- **Change access** at any time; it applies on their next click.
+- **Suspend** blocks sign-in on every device immediately (and can be reversed). **Remove access** turns them back into a normal customer account.
+- **Activity log** (Admin → Activity log) shows every product edit, price change, stock movement, purchase order, order update and access change, with who did it and when. Entries can never be edited or deleted.
 
 ## Daily workflow
 
@@ -108,7 +126,11 @@ scripts/check-migrations.mjs   automated database checks
 - Row Level Security is on for every table. The public can only read active products. Customers see only their own orders. Staff manage everything.
 - Stock quantities and order status/payment fields **cannot be changed directly**. They only change through the database functions, which check the staff role.
 - Payments are always re-verified with Paystack's API before an order is marked paid. The webhook signature (HMAC-SHA512) is checked, and confirmation is idempotent.
-- The service role key is used only on the server for checkout, payment verification and guest order lookup.
+- The service role key is used only on the server for checkout, payment verification, guest order lookup and sending team invites.
+- Operator permissions are enforced in the database (`has_permission()`), not just hidden in the menu.
+
+## Mobile app readiness
+`POST /api/checkout` accepts `Authorization: Bearer <Supabase access token>` from a mobile app and an optional `returnUrl` deep link (allowed only if it starts with `APP_RETURN_URL_PREFIX`, e.g. `inkot://`). It returns the Paystack `accessCode` for the native Paystack SDK. The mobile app can read the catalogue directly from Supabase with the same public key and security rules as the website.
 
 ## Next steps (roadmap)
 - **INKOT Create**: AI design studio, print queue, generation credits. The schema already separates blank garments, and `production_use` movements are ready.

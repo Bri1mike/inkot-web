@@ -12,7 +12,7 @@ export const metadata = { title: "Products" };
 type SP = Promise<{ status?: string; q?: string }>;
 
 export default async function ProductsPage({ searchParams }: { searchParams: SP }) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "catalog" });
   const sp = await searchParams;
   let q = sb.from("products")
     .select("id, name, slug, status, stock_class, price_pesewas, categories(name), product_media(url, kind, sort_order), product_variants(id)")

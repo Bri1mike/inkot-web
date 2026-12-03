@@ -1,17 +1,17 @@
 import { requireStaff } from "@/lib/admin";
 import { PageHeader } from "@/components/admin/page-header";
 import { ActionForm, SubmitButton } from "@/components/admin/action-form";
-import { saveTaxonomy, saveZone, setUserRole } from "../actions";
+import Link from "next/link";
+import { saveTaxonomy, saveZone } from "../actions";
 import { toCedis } from "@/lib/money";
 import type { DeliveryZone } from "@/lib/types";
 
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const { sb } = await requireStaff({ admin: true });
-  const [{ data: zones }, { data: staff }, { data: categories }, { data: collections }] = await Promise.all([
+  const { sb } = await requireStaff({ perm: "settings" });
+  const [{ data: zones }, { data: categories }, { data: collections }] = await Promise.all([
     sb.from("delivery_zones").select("*").order("sort_order"),
-    sb.from("profiles").select("email, full_name, role").in("role", ["staff", "admin"]).order("role"),
     sb.from("categories").select("*").order("sort_order"),
     sb.from("collections").select("*").order("sort_order"),
   ]);
@@ -42,19 +42,7 @@ export default async function SettingsPage() {
       <section className="grid gap-6 md:grid-cols-2">
         <div>
           <h2 className="mb-3 font-display text-lg font-bold">Team access</h2>
-          <div className="card p-5">
-            <ul className="mb-4 divide-y divide-line text-sm">
-              {(staff ?? []).map((s) => <li key={s.email} className="flex justify-between py-2"><span>{s.full_name || s.email}<span className="block text-xs text-muted">{s.email}</span></span><span className="capitalize">{s.role}</span></li>)}
-            </ul>
-            <ActionForm action={setUserRole} resetOnSuccess className="space-y-2">
-              <input name="email" type="email" required placeholder="team member's email" className="input py-2" />
-              <div className="flex gap-2">
-                <select name="role" className="input py-2"><option value="staff">Staff — orders & stock</option><option value="admin">Admin — everything</option><option value="customer">Remove access</option></select>
-                <SubmitButton>Apply</SubmitButton>
-              </div>
-              <p className="text-xs text-muted">They must sign in to the website once before you can give them access.</p>
-            </ActionForm>
-          </div>
+          <div className="card p-5 text-sm">Invite operators and set what they can manage on the <Link href="/admin/team" className="underline">Team page</Link>.</div>
         </div>
         <div>
           <h2 className="mb-3 font-display text-lg font-bold">Categories & collections</h2>

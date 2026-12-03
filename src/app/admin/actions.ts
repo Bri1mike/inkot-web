@@ -21,7 +21,7 @@ const int = (fd: FormData, k: string, fallback = 0) => {
 // Products
 // ---------------------------------------------------------------------------
 export async function saveProduct(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "catalog" });
   const id = optional(fd, "id");
   const name = str(fd, "name");
   const price = parseGHS(fd.get("price"));
@@ -80,7 +80,7 @@ const variantSchema = z.object({
 
 /** Creates one variant per size for a colour, e.g. INK-TS-001-BLK-M */
 export async function addVariants(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "catalog" });
   const productId = str(fd, "product_id");
   const parsed = variantSchema.safeParse({
     color: str(fd, "color"), color_hex: str(fd, "color_hex"), sizes: str(fd, "sizes"), sku_prefix: str(fd, "sku_prefix"),
@@ -111,7 +111,7 @@ export async function addVariants(_: ActionResult, fd: FormData): Promise<Action
 }
 
 export async function updateVariant(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "catalog" });
   const id = str(fd, "id");
   const measurements: Record<string, number> = {};
   for (const [k, v] of fd.entries()) {
@@ -138,7 +138,7 @@ export async function updateVariant(_: ActionResult, fd: FormData): Promise<Acti
 }
 
 export async function addMedia(input: { productId: string; url: string; kind: "image" | "video"; view?: string; alt?: string }) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "catalog" });
   const { count } = await sb.from("product_media").select("id", { count: "exact", head: true }).eq("product_id", input.productId);
   const { error } = await sb.from("product_media").insert({
     product_id: input.productId, url: input.url, kind: input.kind, view: input.view ?? null,
@@ -150,7 +150,7 @@ export async function addMedia(input: { productId: string; url: string; kind: "i
 }
 
 export async function updateMedia(input: { id: string; productId: string; poster_url?: string | null; view?: string | null; sort_order?: number }) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "catalog" });
   const patch: Record<string, unknown> = {};
   if (input.poster_url !== undefined) patch.poster_url = input.poster_url;
   if (input.view !== undefined) patch.view = input.view;
@@ -162,7 +162,7 @@ export async function updateMedia(input: { id: string; productId: string; poster
 }
 
 export async function deleteMedia(input: { id: string; productId: string }) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "catalog" });
   const { data } = await sb.from("product_media").select("url").eq("id", input.id).single();
   await sb.from("product_media").delete().eq("id", input.id);
   const marker = "/storage/v1/object/public/product-media/";
@@ -177,7 +177,7 @@ export async function deleteMedia(input: { id: string; productId: string }) {
 // Inventory
 // ---------------------------------------------------------------------------
 export async function adjustStock(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "inventory" });
   const qty = int(fd, "quantity", 0);
   if (!qty) return { error: "Enter a quantity" };
   const { error } = await sb.rpc("adjust_stock", {
@@ -193,7 +193,7 @@ export async function adjustStock(_: ActionResult, fd: FormData): Promise<Action
 }
 
 export async function recordCount(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "inventory" });
   const counted = parseInt(str(fd, "counted"), 10);
   if (!Number.isFinite(counted) || counted < 0) return { error: "Enter the counted quantity" };
   const { data, error } = await sb.rpc("record_stock_count", {
@@ -207,7 +207,7 @@ export async function recordCount(_: ActionResult, fd: FormData): Promise<Action
 }
 
 export async function setBinLocation(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "inventory" });
   const variantId = str(fd, "variant_id");
   const { data: loc } = await sb.from("locations").select("id").eq("is_default", true).single();
   if (!loc) return { error: "No default location" };
@@ -224,7 +224,7 @@ export async function setBinLocation(_: ActionResult, fd: FormData): Promise<Act
 // Purchasing
 // ---------------------------------------------------------------------------
 export async function saveSupplier(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "purchasing" });
   const row = {
     name: str(fd, "name"), country: str(fd, "country") || "China", channel: optional(fd, "channel"),
     contact_name: optional(fd, "contact_name"), phone: optional(fd, "phone"), email: optional(fd, "email"),
@@ -239,7 +239,7 @@ export async function saveSupplier(_: ActionResult, fd: FormData): Promise<Actio
 }
 
 export async function createPurchaseOrder(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb, user } = await requireStaff();
+  const { sb, user } = await requireStaff({ perm: "purchasing" });
   const supplier = str(fd, "supplier_id");
   if (!supplier) return { error: "Choose a supplier" };
   const { data, error } = await sb.from("purchase_orders").insert({
@@ -255,7 +255,7 @@ export async function createPurchaseOrder(_: ActionResult, fd: FormData): Promis
 }
 
 export async function updatePurchaseOrder(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "purchasing" });
   const id = str(fd, "id");
   const status = str(fd, "status");
   const { data: current } = await sb.from("purchase_orders").select("status, ordered_at").eq("id", id).single();
@@ -279,7 +279,7 @@ export async function updatePurchaseOrder(_: ActionResult, fd: FormData): Promis
 }
 
 export async function addPurchaseOrderItem(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "purchasing" });
   const poId = str(fd, "purchase_order_id");
   const sku = str(fd, "sku").toUpperCase();
   const { data: variant } = await sb.from("product_variants").select("id").eq("sku", sku).maybeSingle();
@@ -296,14 +296,14 @@ export async function addPurchaseOrderItem(_: ActionResult, fd: FormData): Promi
 }
 
 export async function removePurchaseOrderItem(fd: FormData) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "purchasing" });
   const poId = str(fd, "purchase_order_id");
   await sb.from("purchase_order_items").delete().eq("id", str(fd, "id")).eq("qty_received", 0);
   revalidatePath(`/admin/purchasing/${poId}`);
 }
 
 export async function receiveItem(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "purchasing" });
   const qty = int(fd, "qty", 0);
   if (qty <= 0) return { error: "Enter the quantity received" };
   const { data, error } = await sb.rpc("receive_purchase_order_item", { p_item_id: str(fd, "item_id"), p_quantity: qty });
@@ -317,7 +317,7 @@ export async function receiveItem(_: ActionResult, fd: FormData): Promise<Action
 // Orders
 // ---------------------------------------------------------------------------
 export async function changeOrderStatus(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "orders" });
   const id = str(fd, "order_id");
   const { error } = await sb.rpc("update_order_status", {
     p_order_id: id,
@@ -334,7 +334,7 @@ export async function changeOrderStatus(_: ActionResult, fd: FormData): Promise<
 }
 
 export async function saveOrderNote(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "orders" });
   const id = str(fd, "order_id");
   const { error } = await sb.from("orders").update({
     internal_note: optional(fd, "internal_note"),
@@ -349,7 +349,7 @@ export async function saveOrderNote(_: ActionResult, fd: FormData): Promise<Acti
 // Settings (admin only)
 // ---------------------------------------------------------------------------
 export async function saveZone(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff({ admin: true });
+  const { sb } = await requireStaff({ perm: "settings" });
   const row = {
     name: str(fd, "name"), description: optional(fd, "description"),
     fee_pesewas: parseGHS(fd.get("fee")) ?? 0, eta_min_days: int(fd, "eta_min_days", 1),
@@ -364,22 +364,8 @@ export async function saveZone(_: ActionResult, fd: FormData): Promise<ActionRes
   return { ok: true, message: "Saved" };
 }
 
-export async function setUserRole(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb, user } = await requireStaff({ admin: true });
-  const email = str(fd, "email").toLowerCase();
-  const role = str(fd, "role");
-  if (!["customer", "staff", "admin"].includes(role)) return { error: "Invalid role" };
-  const { data: target } = await sb.from("profiles").select("id").eq("email", email).maybeSingle();
-  if (!target) return { error: "No account with that email. Ask them to sign in to the website once first." };
-  if (target.id === user.id && role !== "admin") return { error: "You can't remove your own admin access." };
-  const { error } = await sb.from("profiles").update({ role }).eq("id", target.id);
-  if (error) return { error: dbError(error.message) };
-  revalidatePath("/admin/settings");
-  return { ok: true, message: `${email} is now ${role}` };
-}
-
 export async function saveTaxonomy(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  const { sb } = await requireStaff({ admin: true });
+  const { sb } = await requireStaff({ perm: "catalog" });
   const table = str(fd, "table") === "collections" ? "collections" : "categories";
   const name = str(fd, "name");
   if (!name) return { error: "Name required" };

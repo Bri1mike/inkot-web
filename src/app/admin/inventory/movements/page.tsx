@@ -11,7 +11,7 @@ const TYPES = ["receipt", "sale", "return", "adjustment", "damage", "count_corre
 type SP = Promise<{ type?: string; sku?: string; page?: string }>;
 
 export default async function MovementsPage({ searchParams }: { searchParams: SP }) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "inventory" });
   const sp = await searchParams;
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
   const per = 100;

@@ -2,7 +2,7 @@ import { requireStaff } from "@/lib/admin";
 import type { VariantStock } from "@/lib/types";
 
 export async function GET() {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "inventory" });
   const { data } = await sb.from("variant_stock").select("*").order("product_name").order("sku");
   const header = ["sku", "product", "colour", "size", "shelf", "on_hand", "reserved", "available", "reorder_point", "avg_cost_ghs", "stock_value_ghs", "price_ghs", "status"];
   const esc = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };

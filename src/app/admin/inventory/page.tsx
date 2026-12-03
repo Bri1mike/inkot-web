@@ -12,7 +12,8 @@ export const metadata = { title: "Inventory" };
 type SP = Promise<{ filter?: string; q?: string; class?: string }>;
 
 export default async function InventoryPage({ searchParams }: { searchParams: SP }) {
-  const { sb } = await requireStaff();
+  const { sb, can } = await requireStaff({ perm: "inventory" });
+  const fin = can("reports");
   const sp = await searchParams;
   let q = sb.from("variant_stock").select("*").order("product_name").order("sku");
   if (sp.filter === "low") q = q.eq("is_low_stock", true).eq("is_active", true);
@@ -36,8 +37,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
       <PageHeader title="Inventory" description="Live stock per SKU. Every change is recorded in the stock ledger."
         actions={<a href="/admin/inventory/export" className="btn-outline btn-sm"><Download className="size-3.5" /> Export CSV</a>} />
       <div className="mb-4 grid gap-3 sm:grid-cols-4">
-        {[["Units on hand", totals.units.toLocaleString()], ["Reserved (unpaid orders)", totals.reserved.toLocaleString()],
-          ["Stock value (landed cost)", formatGHS(totals.value)], ["Retail value", formatGHS(totals.retail)]].map(([k, v]) => (
+        {([["Units on hand", totals.units.toLocaleString()], ["Reserved (unpaid orders)", totals.reserved.toLocaleString()],
+          ...(fin ? [["Stock value (landed cost)", formatGHS(totals.value)]] : []), ["Retail value", formatGHS(totals.retail)]] as [string, string][]).map(([k, v]) => (
           <div key={k} className="card p-4"><p className="text-xs text-muted">{k}</p><p className="font-display text-xl font-bold">{v}</p></div>
         ))}
       </div>
@@ -50,7 +51,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[860px] text-sm">
           <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
-            <tr><th className="p-3">Item</th><th className="p-3">SKU</th><th className="p-3">Shelf</th><th className="p-3 text-right">On hand</th><th className="p-3 text-right">Reserved</th><th className="p-3 text-right">Available</th><th className="p-3 text-right">Avg cost</th><th className="p-3 text-right">Value</th><th className="p-3" /></tr>
+            <tr><th className="p-3">Item</th><th className="p-3">SKU</th><th className="p-3">Shelf</th><th className="p-3 text-right">On hand</th><th className="p-3 text-right">Reserved</th><th className="p-3 text-right">Available</th>{fin && <><th className="p-3 text-right">Avg cost</th><th className="p-3 text-right">Value</th></>}<th className="p-3" /></tr>
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
@@ -62,8 +63,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: SP
                 <td className="p-3 text-right">{r.on_hand}</td>
                 <td className="p-3 text-right text-muted">{r.reserved || "—"}</td>
                 <td className="p-3 text-right"><span className={cn("font-bold", r.available <= 0 ? "text-red-600" : r.is_low_stock ? "text-amber-600" : "")}>{r.available}</span></td>
-                <td className="p-3 text-right">{formatGHS(r.avg_cost_pesewas)}</td>
-                <td className="p-3 text-right">{formatGHS(Number(r.stock_value_pesewas))}</td>
+                {fin && <><td className="p-3 text-right">{formatGHS(r.avg_cost_pesewas)}</td>
+                <td className="p-3 text-right">{formatGHS(Number(r.stock_value_pesewas))}</td></>}
                 <td className="p-3 text-right"><StockRowActions variantId={r.variant_id} sku={r.sku} onHand={r.on_hand} bin={r.bin_location} /></td>
               </tr>
             ))}

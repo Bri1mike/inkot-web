@@ -10,17 +10,19 @@ import type { Order, VariantStock } from "@/lib/types";
 export const metadata = { title: { absolute: "Dashboard · INKOT Admin" } };
 
 interface Stats {
+  can_see_financials: boolean;
   revenue_pesewas: number; orders_paid: number; gross_profit_pesewas: number; units_sold: number;
   to_fulfil: number; needs_attention: number; low_stock: number; stock_units: number; stock_value_pesewas: number;
   daily: { day: string; revenue_pesewas: number; orders: number }[];
   top_products: { name: string; units: number; revenue_pesewas: number }[] | null;
 }
 
-export default async function Dashboard() {
-  const { sb } = await requireStaff();
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const { denied } = await searchParams;
+  const { sb, can } = await requireStaff();
   const [{ data: statsRaw, error }, { data: recent }, { data: low }] = await Promise.all([
     sb.rpc("admin_dashboard_stats", { p_days: 30 }),
-    sb.from("orders").select("*").neq("status", "expired").order("created_at", { ascending: false }).limit(8),
+    can("orders") ? sb.from("orders").select("*").neq("status", "expired").order("created_at", { ascending: false }).limit(8) : Promise.resolve({ data: null }),
     sb.from("variant_stock").select("*").eq("is_low_stock", true).eq("is_active", true).eq("product_status", "active").order("available").limit(8),
   ]);
   if (error) return <p className="text-red-600">Could not load stats: {error.message}</p>;
@@ -28,16 +30,20 @@ export default async function Dashboard() {
   const maxDay = Math.max(1, ...s.daily.map((d) => d.revenue_pesewas));
   const margin = s.revenue_pesewas ? Math.round((s.gross_profit_pesewas / s.revenue_pesewas) * 100) : 0;
 
+  const fin = s.can_see_financials;
   const kpis = [
-    { label: "Revenue (30 days)", value: formatGHS(s.revenue_pesewas), sub: `${s.orders_paid} paid orders · excl. delivery`, icon: TrendingUp },
-    { label: "Gross profit", value: formatGHS(s.gross_profit_pesewas), sub: `${margin}% margin on landed cost`, icon: Coins },
+    fin ? { label: "Revenue (30 days)", value: formatGHS(s.revenue_pesewas), sub: `${s.orders_paid} paid orders · excl. delivery`, icon: TrendingUp }
+        : { label: "Paid orders (30 days)", value: String(s.orders_paid), sub: `${s.units_sold} items sold`, icon: TrendingUp },
+    fin ? { label: "Gross profit", value: formatGHS(s.gross_profit_pesewas), sub: `${margin}% margin on landed cost`, icon: Coins }
+        : { label: "Low stock items", value: String(s.low_stock), sub: "At or below reorder point", icon: Coins, href: "/admin/inventory?filter=low" },
     { label: "To fulfil", value: String(s.to_fulfil), sub: s.needs_attention ? `${s.needs_attention} need attention` : "Paid, not yet shipped", icon: PackageCheck, href: "/admin/orders?status=to_fulfil" },
-    { label: "Stock on hand", value: s.stock_units.toLocaleString(), sub: `Valued at ${formatGHS(s.stock_value_pesewas)}`, icon: Boxes, href: "/admin/inventory" },
+    { label: "Stock on hand", value: s.stock_units.toLocaleString(), sub: fin ? `Valued at ${formatGHS(s.stock_value_pesewas)}` : "Units across all SKUs", icon: Boxes, href: "/admin/inventory" },
   ];
 
   return (
     <>
       <PageHeader title="Dashboard" description="Last 30 days at a glance." />
+      {denied && <p className="mb-6 rounded-xl border border-line bg-white p-4 text-sm">You don&apos;t have access to that section. Ask an admin if you need it.</p>}
       {s.needs_attention > 0 && (
         <Link href="/admin/orders?attention=1" className="mb-6 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <AlertTriangle className="size-5" /> {s.needs_attention} order{s.needs_attention > 1 ? "s" : ""} need attention (payment mismatch or stock shortfall). Review now →
@@ -57,7 +63,7 @@ export default async function Dashboard() {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <div className="card p-5">
+        {fin && <div className="card p-5">
           <p className="mb-4 text-sm font-semibold">Revenue — last 14 days</p>
           <div className="flex h-48 items-end gap-1.5">
             {s.daily.map((d) => (
@@ -73,7 +79,7 @@ export default async function Dashboard() {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
         <div className="card p-5">
           <p className="mb-4 text-sm font-semibold">Best sellers (30 days)</p>
           {s.top_products?.length ? (
@@ -87,7 +93,7 @@ export default async function Dashboard() {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <div className="card overflow-hidden">
+        {can("orders") && <div className="card overflow-hidden">
           <div className="flex items-center justify-between border-b border-line p-4"><p className="text-sm font-semibold">Recent orders</p><Link href="/admin/orders" className="text-xs underline">All orders</Link></div>
           <table className="w-full text-sm">
             <tbody className="divide-y divide-line">
@@ -101,7 +107,7 @@ export default async function Dashboard() {
               {!recent?.length && <tr><td className="p-6 text-center text-muted">No orders yet.</td></tr>}
             </tbody>
           </table>
-        </div>
+        </div>}
         <div className="card overflow-hidden">
           <div className="flex items-center justify-between border-b border-line p-4"><p className="text-sm font-semibold">Low stock — reorder soon ({s.low_stock})</p><Link href="/admin/inventory?filter=low" className="text-xs underline">View all</Link></div>
           <table className="w-full text-sm">

@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/utils";
 export const metadata = { title: "Purchasing" };
 
 export default async function PurchasingPage() {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "purchasing" });
   const [{ data: pos }, { data: suppliers }] = await Promise.all([
     sb.from("purchase_orders").select("*, suppliers(name, country), purchase_order_items(qty_ordered, qty_received, unit_cost_foreign)").order("created_at", { ascending: false }).limit(100),
     sb.from("suppliers").select("*").order("name"),

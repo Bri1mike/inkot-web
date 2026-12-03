@@ -16,7 +16,8 @@ export const metadata = { title: "Edit product" };
 const MEASURE_KEYS = ["chest_cm", "length_cm", "shoulder_cm", "sleeve_cm", "waist_cm", "hip_cm", "inseam_cm"];
 
 export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
-  const { sb } = await requireStaff();
+  const { sb, can } = await requireStaff({ perm: "catalog" });
+  const fin = can("reports");
   const { id } = await params;
   const { created } = await searchParams;
   const [{ data }, { data: categories }, { data: collections }, { data: stock }] = await Promise.all([
@@ -50,7 +51,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="border-b border-line text-left text-xs uppercase text-muted">
-              <tr><th className="p-3">SKU</th><th className="p-3">Colour</th><th className="p-3">Size</th><th className="p-3">Price</th><th className="p-3">On hand</th><th className="p-3">Available</th><th className="p-3">Avg cost</th><th className="p-3" /></tr>
+              <tr><th className="p-3">SKU</th><th className="p-3">Colour</th><th className="p-3">Size</th><th className="p-3">Price</th><th className="p-3">On hand</th><th className="p-3">Available</th>{fin && <th className="p-3">Avg cost</th>}<th className="p-3" /></tr>
             </thead>
             <tbody className="divide-y divide-line">
               {variants.map((v: ProductVariant) => {
@@ -63,7 +64,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
                     <td className="p-3">{formatGHS(v.price_pesewas ?? product.price_pesewas)}</td>
                     <td className="p-3">{s?.on_hand ?? 0}</td>
                     <td className="p-3"><span className={s?.is_low_stock ? "font-bold text-amber-600" : ""}>{s?.available ?? 0}</span></td>
-                    <td className="p-3">{formatGHS(v.avg_cost_pesewas)}</td>
+                    {fin && <td className="p-3">{formatGHS(v.avg_cost_pesewas)}</td>}
                     <td className="p-3 text-right">
                       <details className="relative">
                         <summary className="cursor-pointer text-xs underline">Edit</summary>

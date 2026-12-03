@@ -8,7 +8,7 @@ export const metadata = { title: "Stock take" };
 
 /** A shelf-by-shelf counting sheet that works well on a phone in the warehouse. */
 export default async function StockTakePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "inventory" });
   const { q } = await searchParams;
   let query = sb.from("variant_stock").select("*").eq("is_active", true).order("bin_location", { nullsFirst: false }).order("sku");
   if (q) query = query.or(`sku.ilike.%${q.replace(/[%,()]/g, "")}%,bin_location.ilike.%${q.replace(/[%,()]/g, "")}%,product_name.ilike.%${q.replace(/[%,()]/g, "")}%`);

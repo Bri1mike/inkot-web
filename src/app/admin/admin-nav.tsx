@@ -1,26 +1,30 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Boxes, ClipboardList, History, Package, Settings, ShoppingCart, Truck } from "lucide-react";
+import { Activity, BarChart3, Boxes, ClipboardList, History, Package, Settings, ShoppingCart, Truck, Users } from "lucide-react";
+import type { Permission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
-const ITEMS = [
+const ITEMS: { href: string; label: string; icon: typeof BarChart3; exact?: boolean; perm?: Permission }[] = [
   { href: "/admin", label: "Dashboard", icon: BarChart3, exact: true },
-  { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
-  { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/inventory", label: "Inventory", icon: Boxes, exact: true },
-  { href: "/admin/inventory/movements", label: "Stock ledger", icon: History },
-  { href: "/admin/purchasing", label: "Purchasing", icon: Truck },
-  { href: "/admin/stock-take", label: "Stock take", icon: ClipboardList },
+  { href: "/admin/orders", label: "Orders", icon: ShoppingCart, perm: "orders" },
+  { href: "/admin/products", label: "Products", icon: Package, perm: "catalog" },
+  { href: "/admin/inventory", label: "Inventory", icon: Boxes, exact: true, perm: "inventory" },
+  { href: "/admin/inventory/movements", label: "Stock ledger", icon: History, perm: "inventory" },
+  { href: "/admin/stock-take", label: "Stock take", icon: ClipboardList, perm: "inventory" },
+  { href: "/admin/purchasing", label: "Purchasing", icon: Truck, perm: "purchasing" },
+  { href: "/admin/team", label: "Team", icon: Users, perm: "team" },
+  { href: "/admin/activity", label: "Activity log", icon: Activity, perm: "team" },
+  { href: "/admin/settings", label: "Settings", icon: Settings, perm: "settings" },
 ];
 
-export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
+export function AdminNav({ perms }: { perms: Permission[] }) {
   const path = usePathname();
-  const items = isAdmin ? [...ITEMS, { href: "/admin/settings", label: "Settings", icon: Settings }] : ITEMS;
+  const items = ITEMS.filter((i) => !i.perm || perms.includes(i.perm));
   return (
     <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:pb-0">
-      {items.map(({ href, label, icon: Icon, ...rest }) => {
-        const active = "exact" in rest && rest.exact ? path === href : path.startsWith(href);
+      {items.map(({ href, label, icon: Icon, exact }) => {
+        const active = exact ? path === href : path.startsWith(href);
         return (
           <Link key={href} href={href}
             className={cn("flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition",

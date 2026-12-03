@@ -22,7 +22,7 @@ const NEXT: Record<string, { status: string; label: string }[]> = {
 };
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
-  const { sb } = await requireStaff();
+  const { sb, can } = await requireStaff({ perm: "orders" });
   const { id } = await params;
   const { data: order } = await sb.from("orders").select("*, delivery_zones(name)").eq("id", id).maybeSingle();
   if (!order) notFound();
@@ -72,7 +72,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
               <div className="flex justify-between"><span>Subtotal</span><span>{formatGHS(o.subtotal_pesewas)}</span></div>
               <div className="flex justify-between"><span>Delivery ({o.delivery_zones?.name})</span><span>{formatGHS(o.delivery_pesewas)}</span></div>
               <div className="flex justify-between font-bold"><span>Total</span><span>{formatGHS(o.total_pesewas)}</span></div>
-              <div className="flex justify-between text-xs text-muted print:hidden"><span>Landed cost of goods · gross profit</span><span>{formatGHS(cost)} · {formatGHS(o.subtotal_pesewas - cost)}</span></div>
+              {can("reports") && <div className="flex justify-between text-xs text-muted print:hidden"><span>Landed cost of goods · gross profit</span><span>{formatGHS(cost)} · {formatGHS(o.subtotal_pesewas - cost)}</span></div>}
             </div>
           </div>
 

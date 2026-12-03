@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/utils";
 export const metadata = { title: "Purchase order" };
 
 export default async function PurchaseOrderPage({ params }: { params: Promise<{ id: string }> }) {
-  const { sb } = await requireStaff();
+  const { sb } = await requireStaff({ perm: "purchasing" });
   const { id } = await params;
   const { data: po } = await sb.from("purchase_orders").select("*, suppliers(name, country)").eq("id", id).maybeSingle();
   if (!po) notFound();
