@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/admin";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { ActionForm, SubmitButton } from "@/components/admin/action-form";
-import { changeOrderStatus, saveOrderNote } from "../../actions";
+import { changeOrderStatus, recordCodPayment, saveOrderNote } from "../../actions";
 import { formatGHS } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import { env } from "@/lib/env";
@@ -15,6 +15,7 @@ import { PrintButton } from "./print-button";
 export const metadata = { title: "Order" };
 
 const NEXT: Record<string, { status: string; label: string }[]> = {
+  confirmed: [{ status: "processing", label: "Start processing" }],
   paid: [{ status: "processing", label: "Start processing" }, { status: "packed", label: "Mark packed" }],
   processing: [{ status: "packed", label: "Mark packed" }],
   packed: [{ status: "shipped", label: "Mark shipped" }],
@@ -24,9 +25,12 @@ const NEXT: Record<string, { status: string; label: string }[]> = {
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { sb, can } = await requireStaff({ perm: "orders" });
   const { id } = await params;
-  const { data: order } = await sb.from("orders").select("*, delivery_zones(name)").eq("id", id).maybeSingle();
+  const { data: order } = await sb.from("orders").select("*, delivery_zones(name), pickup_points(name, address, city)").eq("id", id).maybeSingle();
   if (!order) notFound();
-  const o = order as Order & { delivery_zones: { name: string } | null };
+  const o = order as Order & { delivery_zones: { name: string } | null; pickup_points: { name: string; address: string; city: string } | null };
+  const isCod = o.payment_method === "cod";
+  const isPickup = o.delivery_method === "pickup";
+  const canFulfil = o.payment_status === "paid" || isCod;
   const [{ data: items }, { data: events }, { data: payments }] = await Promise.all([
     sb.from("order_items").select("*").eq("order_id", id),
     sb.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: false }),
@@ -70,7 +74,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             </table>
             <div className="space-y-1 border-t border-line p-4 text-sm">
               <div className="flex justify-between"><span>Subtotal</span><span>{formatGHS(o.subtotal_pesewas)}</span></div>
-              <div className="flex justify-between"><span>Delivery ({o.delivery_zones?.name})</span><span>{formatGHS(o.delivery_pesewas)}</span></div>
+              <div className="flex justify-between"><span>{isPickup ? `Pickup (${o.pickup_points?.name ?? ""})` : `Delivery (${o.delivery_zones?.name ?? ""})`}</span><span>{o.delivery_pesewas ? formatGHS(o.delivery_pesewas) : "Free"}</span></div>
               <div className="flex justify-between font-bold"><span>Total</span><span>{formatGHS(o.total_pesewas)}</span></div>
               {can("reports") && <div className="flex justify-between text-xs text-muted print:hidden"><span>Landed cost of goods · gross profit</span><span>{formatGHS(cost)} · {formatGHS(o.subtotal_pesewas - cost)}</span></div>}
             </div>
@@ -91,13 +95,29 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         </div>
 
         <div className="space-y-6 print:hidden">
-          {!closed && o.payment_status === "paid" && (
+          {!closed && isCod && o.payment_status !== "paid" && (
+            <div className="card border-amber-300 bg-amber-50 p-5">
+              <p className="text-sm font-semibold">Collect {formatGHS(o.total_pesewas)} {isPickup ? "at pickup" : "on delivery"}</p>
+              <p className="mb-3 text-xs text-amber-900">Record it here once the money reaches you, so it counts as revenue.</p>
+              <ActionForm action={recordCodPayment} className="space-y-2">
+                <input type="hidden" name="order_id" value={o.id} />
+                <select name="channel" className="input py-2" defaultValue="cash">
+                  <option value="cash">Cash</option><option value="mobile_money">Mobile Money</option><option value="card">Card (POS)</option>
+                </select>
+                <input name="note" placeholder="Note, e.g. collected by rider Kwame" className="input py-2" />
+                <SubmitButton variant="accent" className="w-full">Mark as paid</SubmitButton>
+              </ActionForm>
+            </div>
+          )}
+
+          {!closed && canFulfil && (
             <div className="card p-5">
               <p className="mb-3 text-sm font-semibold">Fulfilment</p>
               <ActionForm action={changeOrderStatus} className="space-y-3">
                 <input type="hidden" name="order_id" value={o.id} />
                 <select name="status" className="input py-2" defaultValue={NEXT[o.status]?.[0]?.status ?? o.status}>
-                  {["processing", "packed", "shipped", "delivered"].map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
+                  {(isPickup ? [["processing", "Processing"], ["packed", "Ready for collection"], ["delivered", "Collected"]] : [["processing", "Processing"], ["packed", "Packed"], ["shipped", "Shipped"], ["delivered", "Delivered"]])
+                    .map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
                 <div className="grid grid-cols-2 gap-2">
                   <input name="courier" placeholder="Courier (e.g. Handova)" defaultValue={o.courier ?? ""} className="input py-2" />
@@ -114,15 +134,26 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             <p className="font-semibold">{o.full_name}</p>
             <p><a href={`tel:${o.phone}`} className="underline">{o.phone}</a> · <a href={`https://wa.me/${phoneIntl}`} target="_blank" rel="noreferrer" className="underline">WhatsApp</a></p>
             <p className="text-muted">{o.email}</p>
-            <p className="label mt-4">Deliver to</p>
-            <p>{o.address_line}</p><p>{o.city}, {o.region}</p>
-            {o.landmark && <p>Landmark: {o.landmark}</p>}
-            {o.gps_address && <p>GPS: <span className="font-mono">{o.gps_address}</span></p>}
+            {isPickup ? (
+              <>
+                <p className="label mt-4">Customer will collect from</p>
+                <p className="font-medium">{o.pickup_points?.name}</p>
+                <p className="text-muted">{o.pickup_points?.address}, {o.pickup_points?.city}</p>
+              </>
+            ) : (
+              <>
+                <p className="label mt-4">Deliver to</p>
+                <p>{o.address_line}</p><p>{o.city}, {o.region}</p>
+                {o.landmark && <p>Landmark: {o.landmark}</p>}
+                {o.gps_address && <p>GPS: <span className="font-mono">{o.gps_address}</span></p>}
+              </>
+            )}
             {o.customer_note && <p className="mt-2 rounded-lg bg-paper p-2">“{o.customer_note}”</p>}
           </div>
 
           <div className="card p-5 text-sm">
             <p className="label">Payment</p>
+            <p>Method: <b>{isCod ? (isPickup ? "Pay on collection" : "Cash on delivery") : "Paid online (Paystack)"}</b></p>
             <p>Status: <b className="capitalize">{o.payment_status}</b>{o.paid_at && ` · ${formatDate(o.paid_at, true)}`}</p>
             {(payments ?? []).map((p) => (
               <p key={p.reference} className="mt-1 text-xs text-muted">

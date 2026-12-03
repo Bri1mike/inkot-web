@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getDeliveryZones } from "@/lib/catalog";
+import { getDeliveryZones, getPickupPoints, getStoreSettings } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { CheckoutForm } from "./checkout-form";
@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Checkout", robots: { index: false } 
 export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
-  const zones = await getDeliveryZones();
+  const [zones, pickupPoints, settings] = await Promise.all([getDeliveryZones(), getPickupPoints(), getStoreSettings()]);
   let prefill: { fullName?: string; email?: string; phone?: string } = {};
   if (isSupabaseConfigured()) {
     const sb = await createClient();
@@ -21,7 +21,7 @@ export default async function CheckoutPage() {
   return (
     <div className="container-x py-10">
       <h1 className="h-display mb-8 text-4xl">Checkout</h1>
-      <CheckoutForm zones={zones} prefill={prefill} />
+      <CheckoutForm zones={zones} pickupPoints={pickupPoints} settings={settings} prefill={prefill} />
     </div>
   );
 }

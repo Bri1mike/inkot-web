@@ -10,7 +10,7 @@ import type { Order } from "@/lib/types";
 export const metadata = { title: "Orders" };
 
 const TABS = [
-  { key: "to_fulfil", label: "To fulfil", statuses: ["paid", "processing", "packed"] },
+  { key: "to_fulfil", label: "To fulfil", statuses: ["paid", "confirmed", "processing", "packed"] },
   { key: "shipped", label: "Shipped", statuses: ["shipped"] },
   { key: "delivered", label: "Delivered", statuses: ["delivered"] },
   { key: "pending", label: "Awaiting payment", statuses: ["pending_payment"] },
@@ -68,9 +68,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: SP })
                   <p className="text-xs text-muted">{formatDate(o.created_at, true)}</p>
                 </td>
                 <td className="p-3">{o.full_name}<p className="text-xs text-muted">{o.phone}</p></td>
-                <td className="p-3">{o.city}<p className="text-xs text-muted">{o.region}</p></td>
+                <td className="p-3">{o.delivery_method === "pickup" ? <span className="badge bg-paper">Pickup</span> : <>{o.city}<p className="text-xs text-muted">{o.region}</p></>}</td>
                 <td className="p-3"><StatusBadge status={o.status} /></td>
-                <td className="p-3 text-right font-semibold">{formatGHS(o.total_pesewas)}<p className="text-xs font-normal capitalize text-muted">{o.payment_channel?.replace("_", " ") ?? ""}</p></td>
+                <td className="p-3 text-right font-semibold">{formatGHS(o.total_pesewas)}<p className="text-xs font-normal capitalize text-muted">{o.payment_method === "cod" ? (o.payment_status === "paid" ? "COD · collected" : <span className="font-semibold text-amber-700">COD · to collect</span>) : o.payment_channel?.replace("_", " ") ?? ""}</p></td>
               </tr>
             ))}
             {!orders.length && <tr><td colSpan={5} className="p-10 text-center text-muted">No orders here.</td></tr>}

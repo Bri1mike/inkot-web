@@ -3,11 +3,16 @@ import Link from "next/link";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { useCart } from "./cart-provider";
 import { ProductImage } from "./product-image";
+import { QuickAddCard } from "./quick-add";
+import { FreeDeliveryBar } from "./free-delivery-bar";
+import { useRecommendations } from "./use-recommendations";
 import { formatGHS } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export function CartDrawer() {
   const { lines, isOpen, close, setQuantity, remove, subtotal } = useCart();
+  const recs = useRecommendations(lines.map((l) => l.productId), isOpen && lines.length > 0);
+  const upsells = recs.items.filter((i) => !lines.some((l) => l.productId === i.id)).slice(0, 3);
   return (
     <div className={cn("fixed inset-0 z-50", isOpen ? "" : "pointer-events-none")} aria-hidden={!isOpen}>
       <div className={cn("absolute inset-0 bg-ink/40 transition-opacity", isOpen ? "opacity-100" : "opacity-0")} onClick={close} />
@@ -24,7 +29,9 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-line overflow-y-auto px-6">
+            <div className="flex-1 overflow-y-auto">
+            <div className="px-6 pt-4"><FreeDeliveryBar subtotal={subtotal} threshold={recs.freeDeliveryThreshold} /></div>
+            <ul className="divide-y divide-line px-6">
               {lines.map((l) => (
                 <li key={l.variantId} className="flex gap-4 py-5">
                   <Link href={`/product/${l.slug}`} onClick={close} className="shrink-0">
@@ -51,6 +58,13 @@ export function CartDrawer() {
                 </li>
               ))}
             </ul>
+            {upsells.length > 0 && (
+              <div className="border-t border-line bg-paper/50 px-6 py-5">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted">Complete your look</p>
+                <div className="space-y-4">{upsells.map((u) => <QuickAddCard key={u.id} item={u} compact />)}</div>
+              </div>
+            )}
+            </div>
             <div className="space-y-4 border-t border-line p-6">
               <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-semibold">{formatGHS(subtotal)}</span></div>
               <p className="text-xs text-muted">Delivery calculated at checkout.</p>

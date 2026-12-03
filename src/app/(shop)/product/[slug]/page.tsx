@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getAvailability, getProductBySlug, getProducts } from "@/lib/catalog";
+import { getAvailability, getProductBySlug, getProducts, getRecommendations, getVariantAvailability } from "@/lib/catalog";
+import { toUpsellItem } from "@/lib/upsell";
+import { QuickAddCard } from "@/components/quick-add";
 import { ProductDetail } from "./product-detail";
 import { ProductCard } from "@/components/product-card";
 import { env } from "@/lib/env";
@@ -26,10 +28,13 @@ export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
-  const [availability, related] = await Promise.all([
+  const [availability, related, recs] = await Promise.all([
     getAvailability(product.id),
     product.category_id ? getProducts({ category: product.categories?.slug, limit: 5 }) : Promise.resolve([]),
+    getRecommendations([product.id], 4),
   ]);
+  const recAvailability = await getVariantAvailability(recs.map((r) => r.id));
+  const completeTheLook = recs.map((r) => toUpsellItem(r, recAvailability)).filter((i) => i.variants.some((v) => v.available > 0));
 
   const totalAvailable = Object.values(availability).reduce((a, b) => a + b, 0);
   const jsonLd = {
@@ -57,11 +62,18 @@ export default async function ProductPage({ params }: { params: Params }) {
         {" / "}<span className="text-ink">{product.name}</span>
       </nav>
       <ProductDetail product={product} availability={availability} />
-      {related.filter((p) => p.id !== product.id).length > 0 && (
+      {completeTheLook.length > 0 && (
+        <section className="mt-20 rounded-3xl bg-paper p-6 sm:p-10">
+          <p className="eyebrow">Complete the look</p>
+          <h2 className="h-display mb-8 mt-2 text-2xl">Pairs well with {product.name}</h2>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">{completeTheLook.map((u) => <QuickAddCard key={u.id} item={u} />)}</div>
+        </section>
+      )}
+      {related.filter((p) => p.id !== product.id && !completeTheLook.some((c) => c.id === p.id)).length > 0 && (
         <section className="mt-24">
           <h2 className="h-display mb-8 text-2xl">You may also like</h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
-            {related.filter((p) => p.id !== product.id).slice(0, 4).map((p) => <ProductCard key={p.id} product={p} />)}
+            {related.filter((p) => p.id !== product.id && !completeTheLook.some((c) => c.id === p.id)).slice(0, 4).map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         </section>
       )}

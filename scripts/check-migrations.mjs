@@ -37,6 +37,7 @@ async function apply(label, sql) {
 }
 for (const f of readdirSync(migDir).sort()) await apply(f, readFileSync(join(migDir, f), "utf8"));
 await apply("seed.sql", readFileSync(join(root, "supabase/seed.sql"), "utf8"));
+await apply("seed_demo_media.sql", readFileSync(join(root, "supabase/seed_demo_media.sql"), "utf8"));
 console.log("");
 
 console.log("Catalogue & stock");
@@ -124,6 +125,46 @@ const after = await one(`select on_hand from stock_levels where variant_id = $1`
 after.on_hand === before.on_hand + 3 ? ok("refund restocks items via a 'return' movement") : fail(`${before.on_hand} → ${after.on_hand}`);
 const stats = await one(`select admin_dashboard_stats(30) s`);
 typeof stats.s.stock_value_pesewas !== "undefined" ? ok("dashboard stats compute") : fail("stats");
+
+console.log("Pickup, cash on delivery, free delivery, upsells");
+const pickup = await one(`select id from pickup_points limit 1`);
+const vP = await one(`select id from product_variants where sku = 'INK-PL-003-NAV-M'`);
+const beforeP = await one(`select on_hand, reserved from stock_levels where variant_id = $1`, [vP.id]);
+const pk = await one(`select * from place_order($1::jsonb, $2::jsonb, null, null, 30, 'pickup', $3, 'paystack')`,
+  [JSON.stringify([{ variant_id: vP.id, quantity: 1 }]), JSON.stringify({ email: "k@x.com", phone: "0241112223", full_name: "Kofi" }), pickup.id]);
+pk.delivery_pesewas === 0 && pk.address_line === null && pk.status === "pending_payment" ? ok("pickup order: no delivery fee, no address needed") : fail(JSON.stringify(pk).slice(0, 120));
+await expectError(`select place_order($1::jsonb, $2::jsonb, null, null, 30, 'delivery', null, 'paystack')`,
+  [JSON.stringify([{ variant_id: vP.id, quantity: 1 }]), JSON.stringify({ email: "k@x.com", phone: "0241112223", full_name: "Kofi" })], "INVALID_DELIVERY_ZONE", "home delivery still requires a zone");
+const cod = await one(`select * from place_order($1::jsonb, $2::jsonb, $3, null, 30, 'delivery', null, 'cod')`,
+  [JSON.stringify([{ variant_id: vP.id, quantity: 2 }]), JSON.stringify(customer), zone.id]);
+const afterCod = await one(`select on_hand, reserved from stock_levels where variant_id = $1`, [vP.id]);
+cod.status === "confirmed" && cod.payment_status === "unpaid" && cod.reserved_until === null ? ok("COD order is confirmed straight away and never expires") : fail(cod.status);
+afterCod.on_hand === beforeP.on_hand - 2 && afterCod.reserved === beforeP.reserved + 1 ? ok("COD stock committed immediately (pickup hold still reserved)") : fail(JSON.stringify({ beforeP, afterCod }));
+await db.query(`update orders set reserved_until = now() - interval '1 minute' where id = $1`, [pk.id]);
+await db.query(`select release_expired_orders()`);
+const codStill = await one(`select status from orders where id = $1`, [cod.id]);
+codStill.status === "confirmed" ? ok("expiry job leaves COD orders alone") : fail(codStill.status);
+const shippedCod = await one(`select * from update_order_status($1, 'shipped', null, 'Rider', 'R-1')`, [cod.id]);
+shippedCod.status === "shipped" ? ok("COD order can be packed and shipped before payment") : fail(shippedCod.status);
+await expectError(`select update_order_status($1, 'refunded')`, [cod.id], "Nothing to refund", "unpaid COD order cannot be marked refunded");
+const collected = await one(`select * from record_cod_payment($1, 'mobile_money', 'Paid rider by MoMo')`, [cod.id]);
+const codPay = await one(`select count(*)::int n from payments where order_id = $1 and provider = 'cod'`, [cod.id]);
+collected.payment_status === "paid" && collected.payment_channel === "mobile_money" && codPay.n === 1 ? ok("cash/MoMo collected on delivery is recorded as a payment") : fail(collected.payment_status);
+await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+await db.query(`update store_settings set cod_max_pesewas = 5000`);
+await expectError(`select place_order($1::jsonb, $2::jsonb, $3, null, 30, 'delivery', null, 'cod')`,
+  [JSON.stringify([{ variant_id: vP.id, quantity: 1 }]), JSON.stringify(customer), zone.id], "COD_LIMIT", "COD blocked above the maximum order value");
+await db.query(`update store_settings set cod_max_pesewas = 100000, free_delivery_threshold_pesewas = 20000`);
+const free = await one(`select * from place_order($1::jsonb, $2::jsonb, $3)`,
+  [JSON.stringify([{ variant_id: vP.id, quantity: 2 }]), JSON.stringify(customer), zone.id]);
+free.delivery_pesewas === 0 && free.total_pesewas === free.subtotal_pesewas ? ok("free delivery applied once the basket reaches GH₵200") : fail(JSON.stringify(free).slice(0, 100));
+await db.query(`update store_settings set free_delivery_threshold_pesewas = null`);
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [staff.id]);
+const tee = await one(`select id from products where slug = 'essential-crew-tee'`);
+const cargo = await one(`select id from products where slug = 'urban-cargo-trousers'`);
+await db.query(`insert into product_relations (product_id, related_id) values ($1, $2) on conflict do nothing`, [tee.id, cargo.id]);
+const rec = (await db.query(`select product_id from recommend_products(array[$1]::uuid[], 4)`, [tee.id])).rows;
+rec[0]?.product_id === cargo.id && !rec.some((r) => r.product_id === tee.id) ? ok("recommendations put hand-picked 'complete the look' items first") : fail(JSON.stringify(rec));
 
 console.log("Operators & permissions");
 await db.query(`select set_config('request.jwt.claim.sub', '', false)`);

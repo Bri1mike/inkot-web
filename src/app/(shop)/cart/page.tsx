@@ -4,9 +4,14 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { ProductImage } from "@/components/product-image";
 import { formatGHS } from "@/lib/money";
+import { QuickAddCard } from "@/components/quick-add";
+import { FreeDeliveryBar } from "@/components/free-delivery-bar";
+import { useRecommendations } from "@/components/use-recommendations";
 
 export default function CartPage() {
   const { lines, ready, setQuantity, remove, subtotal } = useCart();
+  const recs = useRecommendations(lines.map((l) => l.productId), ready && lines.length > 0);
+  const upsells = recs.items.filter((i) => !lines.some((l) => l.productId === i.id)).slice(0, 4);
   if (!ready) return <div className="container-x py-20" />;
   return (
     <div className="container-x py-10">
@@ -44,12 +49,19 @@ export default function CartPage() {
             ))}
           </ul>
           <aside className="card h-fit space-y-4 p-6">
+            <FreeDeliveryBar subtotal={subtotal} threshold={recs.freeDeliveryThreshold} />
             <div className="flex justify-between"><span>Subtotal</span><span className="font-semibold">{formatGHS(subtotal)}</span></div>
             <div className="flex justify-between text-sm text-muted"><span>Delivery</span><span>At checkout</span></div>
             <Link href="/checkout" className="btn-accent w-full">Proceed to checkout</Link>
             <Link href="/shop" className="block text-center text-sm underline underline-offset-4">Continue shopping</Link>
           </aside>
         </div>
+      )}
+      {upsells.length > 0 && (
+        <section className="mt-16">
+          <h2 className="h-display mb-6 text-2xl">Complete your look</h2>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">{upsells.map((u) => <QuickAddCard key={u.id} item={u} />)}</div>
+        </section>
       )}
     </div>
   );

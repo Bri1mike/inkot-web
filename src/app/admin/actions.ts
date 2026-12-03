@@ -376,3 +376,41 @@ export async function saveTaxonomy(_: ActionResult, fd: FormData): Promise<Actio
   revalidatePath("/admin/settings");
   return { ok: true, message: "Added" };
 }
+
+export async function saveStoreSettings(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const { sb } = await requireStaff({ perm: "settings" });
+  const { error } = await sb.from("store_settings").update({
+    cod_enabled: fd.get("cod_enabled") === "on",
+    cod_max_pesewas: str(fd, "cod_max") ? parseGHS(fd.get("cod_max")) : null,
+    pickup_enabled: fd.get("pickup_enabled") === "on",
+    free_delivery_threshold_pesewas: str(fd, "free_threshold") ? parseGHS(fd.get("free_threshold")) : null,
+  }).eq("id", true);
+  if (error) return { error: dbError(error.message) };
+  revalidatePath("/admin/settings");
+  revalidatePath("/checkout");
+  return { ok: true, message: "Checkout settings saved" };
+}
+
+export async function savePickupPoint(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const { sb } = await requireStaff({ perm: "settings" });
+  const row = {
+    name: str(fd, "name"), address: str(fd, "address"), city: str(fd, "city"), region: str(fd, "region") || "Greater Accra",
+    phone: optional(fd, "phone"), hours: optional(fd, "hours"), notes: optional(fd, "notes"), is_active: fd.get("is_active") === "on",
+  };
+  if (!row.name || !row.address || !row.city) return { error: "Name, address and city are required" };
+  const id = optional(fd, "id");
+  const { error } = id ? await sb.from("pickup_points").update(row).eq("id", id) : await sb.from("pickup_points").insert(row);
+  if (error) return { error: dbError(error.message) };
+  revalidatePath("/admin/settings");
+  return { ok: true, message: "Pickup point saved" };
+}
+
+export async function recordCodPayment(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const { sb } = await requireStaff({ perm: "orders" });
+  const id = str(fd, "order_id");
+  const { error } = await sb.rpc("record_cod_payment", { p_order_id: id, p_channel: str(fd, "channel") || "cash", p_note: optional(fd, "note") });
+  if (error) return { error: dbError(error.message) };
+  revalidatePath(`/admin/orders/${id}`);
+  revalidatePath("/admin/orders");
+  return { ok: true, message: "Payment recorded" };
+}

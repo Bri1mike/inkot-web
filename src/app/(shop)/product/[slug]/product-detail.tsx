@@ -24,7 +24,16 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
   const firstInStock = variants.find((v) => (availability[v.id] ?? 0) > 0) ?? variants[0];
   const [color, setColor] = useState<string>(firstInStock?.color ?? "");
   const [size, setSize] = useState<string | null>(variants.length === 1 ? variants[0].size : null);
-  const [active, setActive] = useState(() => Math.max(0, media.findIndex((m) => m.kind === "video")));
+  const [active, setActive] = useState(() => {
+    const own = media.findIndex((m) => m.kind === "image" && m.color === (firstInStock?.color ?? null));
+    return own >= 0 ? own : 0;
+  });
+  const pickColor = (name: string) => {
+    setColor(name);
+    setSize(null);
+    const idx = media.findIndex((m) => m.color === name);
+    if (idx >= 0) setActive(idx);
+  };
   const [added, setAdded] = useState(false);
   const [sizeError, setSizeError] = useState(false);
 
@@ -36,7 +45,7 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
 
   function handleAdd() {
     if (!selected) { setSizeError(true); return; }
-    const image = media.find((m) => m.kind === "image")?.url ?? null;
+    const image = media.find((m) => m.kind === "image" && m.color === selected.color)?.url ?? media.find((m) => m.kind === "image")?.url ?? null;
     add({
       variantId: selected.id, productId: product.id, slug: product.slug, name: product.name,
       variantLabel: variantLabel(selected.color, selected.size), sku: selected.sku, image,
@@ -103,7 +112,7 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
               {colors.map(([name, hex]) => {
                 const any = variants.some((v) => (v.color ?? "") === name && (availability[v.id] ?? 0) > 0);
                 return (
-                  <button key={name} onClick={() => { setColor(name); setSize(null); }} title={name}
+                  <button key={name} onClick={() => pickColor(name)} title={name}
                     className={cn("relative size-10 rounded-full border-2 p-0.5", color === name ? "border-ink" : "border-transparent", !any && "opacity-40")}>
                     <span className="block size-full rounded-full border border-ink/10" style={{ background: hex ?? "#ddd" }} />
                   </button>

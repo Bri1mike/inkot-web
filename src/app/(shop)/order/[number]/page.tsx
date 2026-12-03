@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ number: string }>; searchParams: Promise<{ token?: string; reference?: string }> };
 
 const STEPS = [
-  { key: "paid", label: "Paid", icon: CheckCircle2 },
+  { key: "paid", label: "Confirmed", icon: CheckCircle2 },
   { key: "processing", label: "Preparing", icon: Clock },
   { key: "packed", label: "Packed", icon: Package },
   { key: "shipped", label: "On the way", icon: Truck },
@@ -56,25 +56,37 @@ export default async function OrderPage({ params, searchParams }: Props) {
   ]);
 
   const paid = order.payment_status === "paid";
-  const stepIndex = STEPS.findIndex((s) => s.key === order.status);
+  const isCod = order.payment_method === "cod";
+  const confirmed = paid || (isCod && !["cancelled", "expired", "refunded"].includes(order.status));
+  const stepKey = order.status === "confirmed" ? "paid" : order.status;
+  const stepIndex = STEPS.findIndex((s) => s.key === stepKey);
+  const isPickup = order.delivery_method === "pickup";
+  const { data: pickupPoint } = isPickup && order.pickup_point_id
+    ? await admin.from("pickup_points").select("*").eq("id", order.pickup_point_id).maybeSingle()
+    : { data: null };
   const closed = ["cancelled", "expired", "refunded"].includes(order.status);
 
   return (
     <div className="container-x max-w-4xl py-12">
-      {paid && <ClearCartOnPaid />}
+      {confirmed && <ClearCartOnPaid />}
       <div className="mb-10 text-center">
-        {paid ? <CheckCircle2 className="mx-auto mb-4 size-14 text-olive" /> : closed ? <XCircle className="mx-auto mb-4 size-14 text-muted" /> : <Clock className="mx-auto mb-4 size-14 text-flame" />}
+        {confirmed ? <CheckCircle2 className="mx-auto mb-4 size-14 text-olive" /> : closed ? <XCircle className="mx-auto mb-4 size-14 text-muted" /> : <Clock className="mx-auto mb-4 size-14 text-flame" />}
         <h1 className="h-display text-3xl sm:text-4xl">
-          {paid ? `Thank you, ${order.full_name.split(" ")[0]}!` : closed ? `Order ${ORDER_STATUS_LABEL[order.status].toLowerCase()}` : "Awaiting payment"}
+          {confirmed ? `Thank you, ${order.full_name.split(" ")[0]}!` : closed ? `Order ${ORDER_STATUS_LABEL[order.status].toLowerCase()}` : "Awaiting payment"}
         </h1>
         <p className="mt-2 text-muted">Order <span className="font-semibold text-ink">{order.order_number}</span> · {formatDate(order.created_at, true)}</p>
         {paymentMessage && <p className="mx-auto mt-4 max-w-md rounded-xl bg-paper p-3 text-sm">{paymentMessage}</p>}
-        {!paid && !closed && (
+        {isCod && !paid && !closed && (
+          <p className="mx-auto mt-4 max-w-md rounded-xl bg-paper p-3 text-sm">
+            Your order is confirmed. Please have <b>{formatGHS(order.total_pesewas)}</b> ready to pay {isPickup ? "when you collect it" : "the rider when it arrives"} — cash or Mobile Money.
+          </p>
+        )}
+        {!confirmed && !closed && (
           <p className="mx-auto mt-4 max-w-md text-sm text-muted">Your items are held until {formatDate(order.reserved_until, true)}. If payment went through, it will appear here automatically.</p>
         )}
       </div>
 
-      {paid && !closed && (
+      {confirmed && !closed && (
         <div className="card mb-8 p-6">
           <ol className="grid grid-cols-5 gap-2">
             {STEPS.map((s, i) => {
@@ -108,18 +120,33 @@ export default async function OrderPage({ params, searchParams }: Props) {
           ))}
           <div className="space-y-1 p-4 text-sm">
             <div className="flex justify-between"><span>Subtotal</span><span>{formatGHS(order.subtotal_pesewas)}</span></div>
-            <div className="flex justify-between"><span>Delivery</span><span>{formatGHS(order.delivery_pesewas)}</span></div>
+            <div className="flex justify-between"><span>{isPickup ? "Pickup" : "Delivery"}</span><span>{order.delivery_pesewas ? formatGHS(order.delivery_pesewas) : "Free"}</span></div>
             <div className="flex justify-between pt-2 text-base font-bold"><span>Total</span><span>{formatGHS(order.total_pesewas)}</span></div>
           </div>
         </div>
         <div className="space-y-6">
           <div className="card p-5 text-sm">
-            <p className="label">Delivering to</p>
-            <p className="font-semibold">{order.full_name}</p>
-            <p>{order.address_line}</p>
-            <p>{order.city}, {order.region}</p>
-            {order.landmark && <p className="text-muted">Near {order.landmark}</p>}
+            {isPickup ? (
+              <>
+                <p className="label">Pick up from</p>
+                <p className="font-semibold">{pickupPoint?.name ?? "INKOT pickup point"}</p>
+                {pickupPoint && <p>{pickupPoint.address}, {pickupPoint.city}</p>}
+                {pickupPoint?.hours && <p className="text-muted">Open {pickupPoint.hours}</p>}
+                {pickupPoint?.phone && <p className="text-muted">{pickupPoint.phone}</p>}
+                <p className="mt-2 text-xs text-muted">We&apos;ll message you when it&apos;s ready. Bring your order number.</p>
+              </>
+            ) : (
+              <>
+                <p className="label">Delivering to</p>
+                <p className="font-semibold">{order.full_name}</p>
+                <p>{order.address_line}</p>
+                <p>{order.city}, {order.region}</p>
+                {order.landmark && <p className="text-muted">Near {order.landmark}</p>}
+              </>
+            )}
             <p className="mt-2 text-muted">{order.phone}</p>
+            <p className="label mt-4">Payment</p>
+            <p>{isCod ? (paid ? "Paid on " + (isPickup ? "collection" : "delivery") : `Pay ${isPickup ? "on collection" : "on delivery"} — ${formatGHS(order.total_pesewas)}`) : paid ? "Paid online" : "Awaiting payment"}</p>
           </div>
           <div className="card p-5">
             <p className="label">Updates</p>

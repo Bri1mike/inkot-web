@@ -3,6 +3,7 @@ import { ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/types";
 
 const COLORS: Record<string, string> = {
   pending_payment: "bg-amber-100 text-amber-800",
+  confirmed: "bg-teal-100 text-teal-800",
   paid: "bg-orange-100 text-orange-800",
   processing: "bg-blue-100 text-blue-800",
   packed: "bg-indigo-100 text-indigo-800",

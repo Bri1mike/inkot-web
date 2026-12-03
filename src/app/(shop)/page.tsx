@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, Eye, Ruler, Sparkles, Truck, Wallet } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
 import { getCatalogAvailability, getCollections, getProducts } from "@/lib/catalog";
@@ -86,10 +87,16 @@ export default async function HomePage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {collections.slice(0, 6).map((c, i) => (
               <Link key={c.id} href={`/shop?collection=${c.slug}`}
-                className={`group relative flex min-h-48 flex-col justify-end overflow-hidden rounded-2xl p-6 ${
-                  ["bg-ink text-white", "bg-flame text-white", "bg-paper", "bg-navy text-white", "bg-olive text-white", "bg-paper"][i % 6]}`}>
-                <p className="h-display text-2xl">{c.name.replace("INKOT ", "")}</p>
-                <p className="text-sm opacity-70">{c.description}</p>
+                className={`group relative flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl p-6 ${
+                  c.image_url ? "text-white" : ["bg-ink text-white", "bg-flame text-white", "bg-paper", "bg-navy text-white", "bg-olive text-white", "bg-paper"][i % 6]}`}>
+                {c.image_url && (
+                  <>
+                    <Image src={c.image_url} alt="" fill sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
+                  </>
+                )}
+                <p className="h-display relative text-2xl">{c.name.replace("INKOT ", "")}</p>
+                <p className="relative text-sm opacity-80">{c.description}</p>
                 <ArrowRight className="absolute right-6 top-6 size-5 transition group-hover:translate-x-1" />
               </Link>
             ))}

@@ -1,14 +1,14 @@
 export type ProductStatus = "draft" | "active" | "archived";
 export type OrderStatus =
-  | "pending_payment" | "paid" | "processing" | "packed" | "shipped"
+  | "pending_payment" | "confirmed" | "paid" | "processing" | "packed" | "shipped"
   | "delivered" | "cancelled" | "expired" | "refunded";
 
 export interface Category { id: string; name: string; slug: string; sort_order: number }
-export interface Collection { id: string; name: string; slug: string; description: string | null; is_active: boolean }
+export interface Collection { id: string; name: string; slug: string; description: string | null; is_active: boolean; image_url: string | null; sort_order: number }
 
 export interface ProductMedia {
   id: string; product_id: string; kind: "image" | "video"; url: string;
-  poster_url: string | null; alt: string | null; view: string | null; sort_order: number;
+  poster_url: string | null; alt: string | null; view: string | null; sort_order: number; color: string | null;
 }
 
 export interface ProductVariant {
@@ -43,13 +43,14 @@ export interface DeliveryZone {
 
 export interface Order {
   id: string; order_number: string; access_token: string; customer_id: string | null;
-  email: string; phone: string; full_name: string; region: string; city: string;
-  address_line: string; landmark: string | null; gps_address: string | null;
+  email: string; phone: string; full_name: string; region: string | null; city: string | null;
+  address_line: string | null; landmark: string | null; gps_address: string | null;
   delivery_zone_id: string | null; subtotal_pesewas: number; delivery_pesewas: number;
   discount_pesewas: number; total_pesewas: number; status: OrderStatus;
   payment_status: "unpaid" | "paid" | "failed" | "refunded"; payment_channel: string | null;
   paystack_reference: string | null; paid_at: string | null; reserved_until: string | null;
   courier: string | null; tracking_code: string | null; needs_attention: boolean;
+  delivery_method: "delivery" | "pickup"; payment_method: "paystack" | "cod"; pickup_point_id: string | null;
   customer_note: string | null; internal_note: string | null; created_at: string;
 }
 
@@ -71,6 +72,7 @@ export interface VariantStock {
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending_payment: "Awaiting payment",
+  confirmed: "Confirmed — pay on delivery",
   paid: "Paid",
   processing: "Processing",
   packed: "Packed",
@@ -80,3 +82,12 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   expired: "Expired",
   refunded: "Refunded",
 };
+
+export interface PickupPoint {
+  id: string; name: string; address: string; city: string; region: string; phone: string | null;
+  hours: string | null; notes: string | null; sort_order: number; is_active: boolean;
+}
+
+export interface StoreSettings {
+  free_delivery_threshold_pesewas: number | null; cod_enabled: boolean; cod_max_pesewas: number | null; pickup_enabled: boolean;
+}

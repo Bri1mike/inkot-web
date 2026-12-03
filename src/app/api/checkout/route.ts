@@ -9,15 +9,18 @@ import type { Order } from "@/lib/types";
 
 const schema = z.object({
   items: z.array(z.object({ variantId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(50),
-  zoneId: z.string().uuid(),
+  deliveryMethod: z.enum(["delivery", "pickup"]).default("delivery"),
+  zoneId: z.string().uuid().optional().nullable(),
+  pickupPointId: z.string().uuid().optional().nullable(),
+  paymentMethod: z.enum(["paystack", "cod"]).default("paystack"),
   returnUrl: z.string().url().optional(), // mobile app deep link, must match APP_RETURN_URL_PREFIX
   customer: z.object({
     fullName: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(200),
     phone: z.string().trim().min(9).max(20),
-    region: z.string().trim().min(2).max(60),
-    city: z.string().trim().min(2).max(80),
-    addressLine: z.string().trim().min(4).max(250),
+    region: z.string().trim().max(60).optional().default(""),
+    city: z.string().trim().max(80).optional().default(""),
+    addressLine: z.string().trim().max(250).optional().default(""),
     landmark: z.string().trim().max(200).optional().default(""),
     gpsAddress: z.string().trim().max(20).optional().default(""),
     note: z.string().trim().max(500).optional().default(""),
@@ -29,6 +32,10 @@ const FRIENDLY: Record<string, string> = {
   ITEM_UNAVAILABLE: "One of the items in your bag is no longer available.",
   INVALID_QUANTITY: "Please check the quantities in your bag.",
   INVALID_DELIVERY_ZONE: "Please choose a delivery area.",
+  INVALID_PICKUP_POINT: "Please choose where you'll collect your order.",
+  PICKUP_UNAVAILABLE: "Pickup isn't available right now. Please choose home delivery.",
+  COD_UNAVAILABLE: "Pay on delivery isn't available right now. Please pay online.",
+  COD_LIMIT: "This order is above the limit for pay on delivery. Please pay online with MoMo or card.",
   CART_EMPTY: "Your bag is empty.",
   MISSING_CUSTOMER_DETAILS: "Please complete your delivery details.",
 };
@@ -38,7 +45,10 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please check your details and try again.", issues: parsed.error.flatten() }, { status: 400 });
   }
-  const { items, zoneId, customer, returnUrl } = parsed.data;
+  const { items, zoneId, customer, returnUrl, deliveryMethod, pickupPointId, paymentMethod } = parsed.data;
+  if (deliveryMethod === "delivery" && (customer.city.length < 2 || customer.addressLine.length < 4 || customer.region.length < 2)) {
+    return NextResponse.json({ error: "Please complete your delivery address." }, { status: 400 });
+  }
   const appPrefix = process.env.APP_RETURN_URL_PREFIX; // e.g. "inkot://"
   const safeReturn = returnUrl && appPrefix && returnUrl.startsWith(appPrefix) ? returnUrl : null;
   const phone = normaliseGhanaPhone(customer.phone);
@@ -56,8 +66,11 @@ export async function POST(request: Request) {
       full_name: customer.fullName, email: customer.email, phone, region: customer.region, city: customer.city,
       address_line: customer.addressLine, landmark: customer.landmark, gps_address: customer.gpsAddress, note: customer.note,
     },
-    p_zone_id: zoneId,
+    p_zone_id: deliveryMethod === "delivery" ? zoneId ?? null : null,
     p_customer_id: auth.user?.id ?? null,
+    p_delivery_method: deliveryMethod,
+    p_pickup_point_id: deliveryMethod === "pickup" ? pickupPointId ?? null : null,
+    p_payment_method: paymentMethod,
   });
 
   if (error || !order) {
@@ -68,6 +81,9 @@ export async function POST(request: Request) {
   }
 
   const o = order as Order;
+  if (o.payment_method === "cod") {
+    return NextResponse.json({ redirectUrl: `/order/${o.order_number}?token=${o.access_token}`, orderNumber: o.order_number, orderToken: o.access_token, total: o.total_pesewas });
+  }
   const reference = `${o.order_number}-${randomBytes(4).toString("hex")}`;
   const { error: refErr } = await admin.from("orders").update({ paystack_reference: reference }).eq("id", o.id);
   if (refErr) {

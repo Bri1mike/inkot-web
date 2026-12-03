@@ -1,7 +1,7 @@
 import "server-only";
 import { createPublicClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
-import type { Category, Collection, DeliveryZone, ProductWithRelations } from "@/lib/types";
+import type { Category, Collection, DeliveryZone, PickupPoint, ProductWithRelations, StoreSettings } from "@/lib/types";
 
 const PRODUCT_SELECT =
   "*, product_media(*), product_variants(*), categories(name, slug), collections(name, slug)";
@@ -90,4 +90,39 @@ export async function getDeliveryZones(): Promise<DeliveryZone[]> {
   if (!isSupabaseConfigured()) return [];
   const { data } = await createPublicClient().from("delivery_zones").select("*").eq("is_active", true).order("sort_order");
   return (data ?? []) as DeliveryZone[];
+}
+
+export const DEFAULT_SETTINGS: StoreSettings = { free_delivery_threshold_pesewas: null, cod_enabled: false, cod_max_pesewas: null, pickup_enabled: false };
+
+export async function getStoreSettings(): Promise<StoreSettings> {
+  if (!isSupabaseConfigured()) return DEFAULT_SETTINGS;
+  const { data } = await createPublicClient().from("store_settings").select("*").maybeSingle();
+  return (data as StoreSettings) ?? DEFAULT_SETTINGS;
+}
+
+export async function getPickupPoints(): Promise<PickupPoint[]> {
+  if (!isSupabaseConfigured()) return [];
+  const { data } = await createPublicClient().from("pickup_points").select("*").eq("is_active", true).order("sort_order");
+  return (data ?? []) as PickupPoint[];
+}
+
+/** Ranked "complete the look" products for the given products, with live availability. */
+export async function getRecommendations(productIds: string[], limit = 4): Promise<ProductWithRelations[]> {
+  if (!isSupabaseConfigured() || productIds.length === 0) return [];
+  const sb = createPublicClient();
+  const { data: ranked } = await sb.rpc("recommend_products", { p_product_ids: productIds, p_limit: limit });
+  const ids = ((ranked ?? []) as { product_id: string }[]).map((r) => r.product_id);
+  if (!ids.length) return [];
+  const { data } = await sb.from("products").select(PRODUCT_SELECT).in("id", ids).eq("status", "active");
+  const byId = new Map(((data ?? []) as ProductWithRelations[]).map((p) => [p.id, sortRelations(p)]));
+  return ids.map((id) => byId.get(id)).filter((p): p is ProductWithRelations => Boolean(p));
+}
+
+export async function getVariantAvailability(productIds: string[]): Promise<Record<string, number>> {
+  if (!isSupabaseConfigured() || !productIds.length) return {};
+  const sb = createPublicClient();
+  const results = await Promise.all(productIds.map((id) => sb.rpc("product_availability", { p_product_id: id })));
+  const out: Record<string, number> = {};
+  results.forEach((r) => ((r.data ?? []) as { variant_id: string; available: number }[]).forEach((x) => { out[x.variant_id] = x.available; }));
+  return out;
 }

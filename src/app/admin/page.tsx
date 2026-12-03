@@ -12,7 +12,7 @@ export const metadata = { title: { absolute: "Dashboard · INKOT Admin" } };
 interface Stats {
   can_see_financials: boolean;
   revenue_pesewas: number; orders_paid: number; gross_profit_pesewas: number; units_sold: number;
-  to_fulfil: number; needs_attention: number; low_stock: number; stock_units: number; stock_value_pesewas: number;
+  to_fulfil: number; needs_attention: number; cod_outstanding: number; cod_outstanding_pesewas: number | null; low_stock: number; stock_units: number; stock_value_pesewas: number;
   daily: { day: string; revenue_pesewas: number; orders: number }[];
   top_products: { name: string; units: number; revenue_pesewas: number }[] | null;
 }
@@ -44,6 +44,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="Dashboard" description="Last 30 days at a glance." />
       {denied && <p className="mb-6 rounded-xl border border-line bg-white p-4 text-sm">You don&apos;t have access to that section. Ask an admin if you need it.</p>}
+      {s.cod_outstanding > 0 && (
+        <Link href="/admin/orders?status=all" className="mb-4 flex items-center gap-3 rounded-xl border border-line bg-white p-4 text-sm">
+          <Coins className="size-5 text-flame" /> {s.cod_outstanding} cash-on-delivery order{s.cod_outstanding > 1 ? "s" : ""} still to collect{s.cod_outstanding_pesewas != null && <> · <b>{formatGHS(s.cod_outstanding_pesewas)}</b></>}
+        </Link>
+      )}
       {s.needs_attention > 0 && (
         <Link href="/admin/orders?attention=1" className="mb-6 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <AlertTriangle className="size-5" /> {s.needs_attention} order{s.needs_attention > 1 ? "s" : ""} need attention (payment mismatch or stock shortfall). Review now →
