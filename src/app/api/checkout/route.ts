@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { randomBytes } from "node:crypto";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { initializeTransaction } from "@/lib/paystack";
+import { env } from "@/lib/env";
+import { normaliseGhanaPhone } from "@/lib/utils";
+import type { Order } from "@/lib/types";
+
+const schema = z.object({
+  items: z.array(z.object({ variantId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(50),
+  zoneId: z.string().uuid(),
+  customer: z.object({
+    fullName: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(200),
+    phone: z.string().trim().min(9).max(20),
+    region: z.string().trim().min(2).max(60),
+    city: z.string().trim().min(2).max(80),
+    addressLine: z.string().trim().min(4).max(250),
+    landmark: z.string().trim().max(200).optional().default(""),
+    gpsAddress: z.string().trim().max(20).optional().default(""),
+    note: z.string().trim().max(500).optional().default(""),
+  }),
+});
+
+const FRIENDLY: Record<string, string> = {
+  OUT_OF_STOCK: "Sorry — one of the items in your bag just sold out. Please review your bag.",
+  ITEM_UNAVAILABLE: "One of the items in your bag is no longer available.",
+  INVALID_QUANTITY: "Please check the quantities in your bag.",
+  INVALID_DELIVERY_ZONE: "Please choose a delivery area.",
+  CART_EMPTY: "Your bag is empty.",
+  MISSING_CUSTOMER_DETAILS: "Please complete your delivery details.",
+};
+
+export async function POST(request: Request) {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Please check your details and try again.", issues: parsed.error.flatten() }, { status: 400 });
+  }
+  const { items, zoneId, customer } = parsed.data;
+  const phone = normaliseGhanaPhone(customer.phone);
+  if (!phone) return NextResponse.json({ error: "Please enter a valid Ghana phone number, e.g. 024 123 4567." }, { status: 400 });
+
+  // Link the order to the signed-in customer, if any.
+  const { data: auth } = await (await createClient()).auth.getUser();
+
+  const admin = createAdminClient();
+  const { data: order, error } = await admin.rpc("place_order", {
+    p_items: items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
+    p_customer: {
+      full_name: customer.fullName, email: customer.email, phone, region: customer.region, city: customer.city,
+      address_line: customer.addressLine, landmark: customer.landmark, gps_address: customer.gpsAddress, note: customer.note,
+    },
+    p_zone_id: zoneId,
+    p_customer_id: auth.user?.id ?? null,
+  });
+
+  if (error || !order) {
+    const code = error?.message.split(":")[0] ?? "";
+    const variantId = error?.message.split(":")[1];
+    console.error("place_order failed", error?.message);
+    return NextResponse.json({ error: FRIENDLY[code] ?? "We couldn't place your order. Please try again.", code, variantId }, { status: 409 });
+  }
+
+  const o = order as Order;
+  const reference = `${o.order_number}-${randomBytes(4).toString("hex")}`;
+  const { error: refErr } = await admin.from("orders").update({ paystack_reference: reference }).eq("id", o.id);
+  if (refErr) {
+    console.error("could not save reference", refErr.message);
+    return NextResponse.json({ error: "We couldn't start payment. Please try again." }, { status: 500 });
+  }
+
+  try {
+    const init = await initializeTransaction({
+      email: o.email,
+      amountPesewas: o.total_pesewas,
+      reference,
+      callbackUrl: `${env.siteUrl}/order/${o.order_number}?token=${o.access_token}`,
+      metadata: { order_id: o.id, order_number: o.order_number, custom_fields: [
+        { display_name: "Order", variable_name: "order_number", value: o.order_number },
+        { display_name: "Phone", variable_name: "phone", value: o.phone },
+      ] },
+    });
+    return NextResponse.json({ authorizationUrl: init.data.authorization_url, orderNumber: o.order_number });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json({ error: "Payment service is unavailable right now. Your items are held for 30 minutes — please try again shortly." }, { status: 502 });
+  }
+}
