@@ -30,23 +30,23 @@
   :focus-visible { outline: 2px solid var(--color-flame); outline-offset: 2px; }
 }
 
+@layer components { .container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; } }
 @layer components {
-  .container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
-  .btn {
+  .btn, .btn-primary, .btn-accent, .btn-outline {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold
       transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary { @apply btn bg-ink text-white hover:bg-ink-soft; }
-  .btn-accent { @apply btn bg-flame text-white hover:bg-flame-dark; }
-  .btn-outline { @apply btn border border-ink/15 bg-white text-ink hover:border-ink; }
+  .btn-primary { @apply bg-ink text-white hover:bg-ink-soft; }
+  .btn-accent { @apply bg-flame text-white hover:bg-flame-dark; }
+  .btn-outline { @apply border border-ink/15 bg-white text-ink hover:border-ink; }
   .btn-sm { @apply px-4 py-2 text-xs; }
-  .input {
-    @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink
-      placeholder:text-muted/70 focus:border-ink focus:outline-none focus:ring-0;
-  }
-  .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted; }
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.2em] text-flame; }
-  .h-display { @apply font-display font-extrabold tracking-tight; }
-  .card { @apply rounded-2xl border border-line bg-white; }
-  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 }
+@layer components { .input {
+  @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink
+    placeholder:text-muted/70 focus:border-ink focus:outline-none focus:ring-0;
+} }
+@layer components { .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted; } }
+@layer components { .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.2em] text-flame; } }
+@layer components { .h-display { @apply font-display font-extrabold tracking-tight; } }
+@layer components { .card { @apply rounded-2xl border border-line bg-white; } }
+@layer components { .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; } }
