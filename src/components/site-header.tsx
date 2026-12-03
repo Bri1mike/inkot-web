@@ -26,7 +26,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur">
       <div className="bg-ink py-2 text-center text-xs font-medium text-white">
-        Nationwide delivery across Ghana · Pay with Mobile Money or card
+        Nationwide delivery<span className="hidden sm:inline"> across Ghana</span> · Pay with MoMo or card
       </div>
       <div className="container-x flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-3">

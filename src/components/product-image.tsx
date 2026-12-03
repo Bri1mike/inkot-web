@@ -14,10 +14,10 @@ export function ProductImage({
   }
   const initials = alt.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return (
-    <div className={cn("relative flex items-center justify-center overflow-hidden bg-paper", className)} aria-label={alt} role="img">
-      <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: swatch ? `${swatch}22` : undefined }} />
-      <span className="font-display text-5xl font-black text-ink/10">{initials}</span>
-      <span className="absolute bottom-3 left-3 text-[10px] font-semibold uppercase tracking-widest text-ink/30">Photo coming soon</span>
+    <div className={cn("@container relative flex items-center justify-center overflow-hidden bg-paper", className)} aria-label={alt} role="img">
+      <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: swatch ? `${swatch}14` : undefined }} />
+      <span className="font-display text-lg font-black text-ink/10 @[160px]:text-5xl">{initials}</span>
+      <span className="absolute bottom-3 left-3 hidden text-[10px] @[160px]:block font-semibold uppercase tracking-widest text-ink/30">Photo coming soon</span>
     </div>
   );
 }
