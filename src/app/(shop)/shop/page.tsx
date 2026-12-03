@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTheme } from "@/lib/site";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { getCatalogAvailability, getCategories, getCollections, getProducts, type SortKey } from "@/lib/catalog";
@@ -12,6 +13,7 @@ type SP = Promise<{ category?: string; collection?: string; q?: string; sort?: s
 export default async function ShopPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const sort = (["new", "price-asc", "price-desc"].includes(sp.sort ?? "") ? sp.sort : "new") as SortKey;
+  const theme = await getTheme();
   const [products, categories, collections, availability] = await Promise.all([
     getProducts({ category: sp.category, collection: sp.collection, q: sp.q, sort }),
     getCategories(),
@@ -28,7 +30,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
   };
   const activeCollection = collections.find((c) => c.slug === sp.collection);
   const title = sp.q ? `Results for “${sp.q}”` : activeCollection?.name
-    ?? categories.find((c) => c.slug === sp.category)?.name ?? "All products";
+    ?? categories.find((c) => c.slug === sp.category)?.name ?? theme.text.shopAllTitle;
 
   return (
     <div className="container-x py-10">

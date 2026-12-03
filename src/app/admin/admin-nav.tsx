@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, BarChart3, Boxes, ClipboardList, History, LayoutGrid, Package, Settings, ShoppingCart, Truck, Users } from "lucide-react";
+import { Activity, BarChart3, Boxes, ClipboardList, History, LayoutGrid, Package, Palette, Settings, ShoppingCart, Truck, Users } from "lucide-react";
 import type { Permission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,7 @@ const ITEMS: { href: string; label: string; icon: typeof BarChart3; exact?: bool
   { href: "/admin/inventory/movements", label: "Stock ledger", icon: History, perm: "inventory" },
   { href: "/admin/stock-take", label: "Stock take", icon: ClipboardList, perm: "inventory" },
   { href: "/admin/purchasing", label: "Purchasing", icon: Truck, perm: "purchasing" },
+  { href: "/admin/design", label: "Website design", icon: Palette, perm: "design" },
   { href: "/admin/team", label: "Team", icon: Users, perm: "team" },
   { href: "/admin/activity", label: "Activity log", icon: Activity, perm: "team" },
   { href: "/admin/settings", label: "Settings", icon: Settings, perm: "settings" },

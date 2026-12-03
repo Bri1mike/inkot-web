@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, MessageCircle, Play, Ruler, ShieldCheck, Truck } from "lucide-react";
+import { useSiteText } from "@/components/site-text";
 import { useCart } from "@/components/cart-provider";
 import { ProductImage } from "@/components/product-image";
 import { formatGHS } from "@/lib/money";
@@ -14,6 +15,7 @@ const MEASUREMENT_LABELS: Record<string, string> = {
 };
 
 export function ProductDetail({ product, availability }: { product: ProductWithRelations; availability: Record<string, number> }) {
+  const t = useSiteText();
   const { add } = useCart();
   const variants = product.product_variants;
   const media = product.product_media;
@@ -85,7 +87,7 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
           )}
           {media.some((m) => m.kind === "video") && (
             <p className="mt-3 flex items-center gap-2 text-xs text-muted">
-              <Play className="size-3" /> Real video of the actual garment — not a supplier photo.
+              <Play className="size-3" /> {t.videoNote}
             </p>
           )}
         </div>
@@ -148,17 +150,17 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
         <div className="mt-4 h-5 text-sm">
           {stock !== undefined && (stock <= 0
             ? <span className="text-muted">Out of stock in this size</span>
-            : stock <= 3 ? <span className="font-medium text-flame">Only {stock} left</span>
-            : <span className="text-olive">In stock — ready to ship</span>)}
+            : stock <= 3 ? <span className="font-medium text-flame">{t.lowStock.replace("{n}", String(stock))}</span>
+            : <span className="text-olive">{t.inStock}</span>)}
         </div>
 
         <button onClick={handleAdd} disabled={stock !== undefined && stock <= 0} className="btn-accent mt-4 w-full py-4 text-base">
-          {added ? <><Check className="size-5" /> Added to bag</> : "Add to bag"}
+          {added ? <><Check className="size-5" /> Added to bag</> : t.addToBag}
         </button>
 
         <ul className="mt-6 space-y-2 text-sm text-muted">
-          <li className="flex gap-2"><Truck className="size-4 shrink-0" /> Delivery across Ghana, usually 1–5 days</li>
-          <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" /> Secure payment with Mobile Money or card via Paystack</li>
+          <li className="flex gap-2"><Truck className="size-4 shrink-0" /> {t.deliveryLine}</li>
+          <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" /> {t.paymentLine}</li>
           {process.env.NEXT_PUBLIC_WHATSAPP_NUMBER && (
             <li><a className="flex gap-2 underline underline-offset-4" target="_blank" rel="noreferrer"
               href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi INKOT, I have a question about ${product.name}`)}`}>

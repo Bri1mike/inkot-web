@@ -7,7 +7,7 @@ export function ProductImage({
 }: { src?: string | null; alt: string; className?: string; sizes?: string; priority?: boolean; swatch?: string | null }) {
   if (src) {
     return (
-      <div className={cn("relative overflow-hidden bg-paper", className)}>
+      <div className={cn(className?.includes("absolute") ? "" : "relative", "overflow-hidden bg-paper", className)}>
         <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
       </div>
     );

@@ -16,9 +16,9 @@ export function ProductCard({ product, available, priority }: { product: Product
     <Link href={`/product/${product.slug}`} className="group block">
       <div className="relative">
         <ProductImage src={images[0]?.url} alt={product.name} priority={priority}
-          swatch={colors[0]?.[1]} className="aspect-[4/5] rounded-2xl" />
+          swatch={colors[0]?.[1]} className="aspect-[4/5] rounded-[var(--card-radius,1rem)]" />
         {images[1] && (
-          <ProductImage src={images[1].url} alt="" className="absolute inset-0 aspect-[4/5] rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+          <ProductImage src={images[1].url} alt="" className="absolute inset-0 aspect-[4/5] rounded-[var(--card-radius,1rem)] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         )}
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
           {hasVideo && <span className="badge gap-1 bg-white/90 text-ink"><Play className="size-3 fill-current" /> Video</span>}

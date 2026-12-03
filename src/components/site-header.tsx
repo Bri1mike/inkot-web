@@ -3,18 +3,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
-import { Logo } from "./logo";
+import { Logo, type Brand } from "./logo";
+import type { NavLink } from "@/lib/site-types";
 import { useCart } from "./cart-provider";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { href: "/shop?sort=new", label: "New in" },
-  { href: "/shop", label: "Shop" },
-  { href: "/collections", label: "Collections" },
-  { href: "/create", label: "INKOT Create", badge: "Soon" },
-];
 
-export function SiteHeader() {
+
+export function SiteHeader({ nav, brand, announcement }: {
+  nav: NavLink[]; brand: Brand; announcement: { enabled: boolean; text: string; href: string };
+}) {
+  const NAV = nav;
   const { count, open, ready } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -25,15 +24,17 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/90 backdrop-blur">
-      <div className="bg-ink py-2 text-center text-xs font-medium text-white">
-        Nationwide delivery<span className="hidden sm:inline"> across Ghana</span> · Pay with MoMo or card
-      </div>
+      {announcement.enabled && announcement.text && (
+        <div className="bg-ink px-4 py-2 text-center text-xs font-medium text-white">
+          {announcement.href ? <Link href={announcement.href} className="hover:underline">{announcement.text}</Link> : announcement.text}
+        </div>
+      )}
       <div className="container-x flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button className="-ml-2 p-2 lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu">
             <Menu className="size-5" />
           </button>
-          <Link href="/" aria-label="INKOT home"><Logo /></Link>
+          <Link href="/" aria-label={`${brand.name} home`}><Logo brand={brand} /></Link>
         </div>
 
         <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">
@@ -76,7 +77,7 @@ export function SiteHeader() {
         <div className={cn("absolute inset-0 bg-ink/40 transition-opacity", menuOpen ? "opacity-100" : "opacity-0")} onClick={() => setMenuOpen(false)} />
         <div className={cn("absolute inset-y-0 left-0 w-80 max-w-[85%] bg-white p-6 transition-transform", menuOpen ? "translate-x-0" : "-translate-x-full")}>
           <div className="mb-8 flex items-center justify-between">
-            <Logo />
+            <Logo brand={brand} />
             <button onClick={() => setMenuOpen(false)} aria-label="Close menu"><X className="size-5" /></button>
           </div>
           <nav className="flex flex-col gap-5">

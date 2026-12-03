@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { useCart } from "./cart-provider";
+import { useSiteText } from "./site-text";
 import { ProductImage } from "./product-image";
 import { QuickAddCard } from "./quick-add";
 import { FreeDeliveryBar } from "./free-delivery-bar";
@@ -10,6 +11,7 @@ import { formatGHS } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export function CartDrawer() {
+  const t = useSiteText();
   const { lines, isOpen, close, setQuantity, remove, subtotal } = useCart();
   const recs = useRecommendations(lines.map((l) => l.productId), isOpen && lines.length > 0);
   const upsells = recs.items.filter((i) => !lines.some((l) => l.productId === i.id)).slice(0, 3);
@@ -24,7 +26,7 @@ export function CartDrawer() {
         </div>
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <p className="text-muted">Your bag is empty.</p>
+            <p className="text-muted">{t.emptyBag}</p>
             <Link href="/shop" onClick={close} className="btn-primary">Start shopping</Link>
           </div>
         ) : (
@@ -68,7 +70,7 @@ export function CartDrawer() {
             <div className="space-y-4 border-t border-line p-6">
               <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-semibold">{formatGHS(subtotal)}</span></div>
               <p className="text-xs text-muted">Delivery calculated at checkout.</p>
-              <Link href="/checkout" onClick={close} className="btn-accent w-full">Checkout</Link>
+              <Link href="/checkout" onClick={close} className="btn-accent w-full">{t.checkoutButton}</Link>
               <Link href="/cart" onClick={close} className="btn-outline w-full">View bag</Link>
             </div>
           </>

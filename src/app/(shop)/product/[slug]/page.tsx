@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTheme } from "@/lib/site";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAvailability, getProductBySlug, getProducts, getRecommendations, getVariantAvailability } from "@/lib/catalog";
@@ -28,6 +29,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
+  const theme = await getTheme();
   const [availability, related, recs] = await Promise.all([
     getAvailability(product.id),
     product.category_id ? getProducts({ category: product.categories?.slug, limit: 5 }) : Promise.resolve([]),
@@ -64,7 +66,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       <ProductDetail product={product} availability={availability} />
       {completeTheLook.length > 0 && (
         <section className="mt-20 rounded-3xl bg-paper p-6 sm:p-10">
-          <p className="eyebrow">Complete the look</p>
+          <p className="eyebrow">{theme.text.completeTheLook}</p>
           <h2 className="h-display mb-8 mt-2 text-2xl">Pairs well with {product.name}</h2>
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">{completeTheLook.map((u) => <QuickAddCard key={u.id} item={u} />)}</div>
         </section>

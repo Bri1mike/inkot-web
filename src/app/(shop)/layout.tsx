@@ -1,15 +1,7 @@
-import { CartProvider } from "@/components/cart-provider";
-import { CartDrawer } from "@/components/cart-drawer";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+import { ShopChrome } from "@/components/shop-chrome";
+import { getTheme } from "@/lib/site";
 
-export default function ShopLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <CartProvider>
-      <SiteHeader />
-      <main className="min-h-[60vh]">{children}</main>
-      <SiteFooter />
-      <CartDrawer />
-    </CartProvider>
-  );
+export default async function ShopLayout({ children }: { children: React.ReactNode }) {
+  const theme = await getTheme();
+  return <ShopChrome theme={theme}>{children}</ShopChrome>;
 }

@@ -27,7 +27,7 @@ All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Pric
 
 ### 1. Create the Supabase project
 1. Create a project at [supabase.com](https://supabase.com). Pick a region close to Ghana, such as `eu-west` (London/Frankfurt).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0007`), then `seed.sql` and `seed_demo_media.sql` for demo data.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0008`), then `seed.sql` and `seed_demo_media.sql` for demo data.
 3. *(Optional)* Run `supabase/seed.sql` to load 5 demo products with stock. You can archive them later.
 4. Go to **Authentication → URL Configuration**:
    - Site URL: your domain (e.g. `https://inkot.com.gh`)
@@ -137,3 +137,11 @@ scripts/check-migrations.mjs   automated database checks
 - SMS/WhatsApp order notifications (e.g. via Hubtel or Arkesel)
 - Discount codes, reviews, loyalty and referral programme
 - Handova integration for delivery booking and tracking
+
+## Website designer
+
+Admin → **Website design** (needs the `design` permission; the "Designer" preset gives design + catalogue).
+
+- **Theme**: logo and favicon, colour palettes, heading/body fonts (13 self-hosted fonts), base text size, heading size/weight/case/spacing, button shape and style, corner style, announcement bar, menu links, footer columns, social links, store text labels (Add to bag, stock messages…), SEO. A live mini-preview updates as you edit; nothing changes for customers until **Save & publish**.
+- **Pages**: the home page plus any number of pages and landing pages at `/pages/<address>`. Build them from sections (hero, feature icons, product grid, collection tiles, image with text, promo banner, text block, video, testimonials, FAQ, spacer): add, drag to reorder, hide, duplicate, delete. Edits autosave to a private draft (`page_drafts`) shown in the live preview (desktop/mobile); **Publish** makes them live. Landing pages can hide the header and footer.
+- **Media**: images and videos upload to the `product-media` bucket under `site/`. Each upload field shows the recommended size and warns if a file is too small, the wrong shape, too long or too heavy. Hero: desktop 2400 × 1200 (2:1), mobile 1080 × 1350 (4:5), video MP4 1920 × 1080, 10–30 s, ideally under 15 MB.
