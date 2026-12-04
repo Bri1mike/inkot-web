@@ -91,6 +91,8 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
               <Panel title="Logo" description="Upload your logo, or leave it empty to show the store name as text.">
                 <div><Label>Store name</Label><input className={field} value={t.brand.name} onChange={(e) => patch("brand", { name: e.target.value })} /></div>
                 <MediaInput kind="image" label="Logo" value={t.brand.logoUrl ?? ""} onChange={(v) => patch("brand", { logoUrl: v || null })} recommended={MEDIA_GUIDE.logo} maxWidth={800} />
+                <MediaInput kind="image" label="Logo for dark backgrounds (footer, admin bar)" value={t.brand.logoDarkUrl ?? ""} onChange={(v) => patch("brand", { logoDarkUrl: v || null })} recommended={MEDIA_GUIDE.logo} maxWidth={800} />
+                <p className="-mt-2 text-xs text-muted">Leave empty to show the main logo in white.</p>
                 <div>
                   <Label>Logo height · {t.brand.logoHeight}px</Label>
                   <input type="range" min={16} max={80} value={t.brand.logoHeight} onChange={(e) => patch("brand", { logoHeight: Number(e.target.value) })} className="w-full accent-ink" />

@@ -2,9 +2,10 @@
   "theme": {
     "brand": {
       "name": "KOTARE",
-      "logoUrl": null,
-      "logoHeight": 28,
-      "faviconUrl": null
+      "logoUrl": "/brand/kotare-logo.svg",
+      "logoDarkUrl": "/brand/kotare-logo-white.svg",
+      "logoHeight": 32,
+      "faviconUrl": "/brand/favicon.svg"
     },
     "colors": {
       "primary": "#0B0B0B",

@@ -4,7 +4,7 @@ export interface NavLink { label: string; href: string; badge?: string }
 export interface FooterColumn { title: string; links: NavLink[] }
 
 export interface Theme {
-  brand: { name: string; logoUrl: string | null; logoHeight: number; faviconUrl: string | null };
+  brand: { name: string; logoUrl: string | null; logoDarkUrl: string | null; logoHeight: number; faviconUrl: string | null };
   colors: { primary: string; accent: string; soft: string; background: string; text: string };
   typography: {
     headingFont: FontKey; bodyFont: FontKey; baseSize: number; headingWeight: number;

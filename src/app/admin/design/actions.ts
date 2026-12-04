@@ -31,6 +31,7 @@ function sanitizeTheme(input: Theme): Theme {
     brand: {
       name: clip(t.brand.name, 60) || d.brand.name,
       logoUrl: safeUrl(t.brand.logoUrl),
+      logoDarkUrl: safeUrl(t.brand.logoDarkUrl),
       logoHeight: Math.min(Math.max(Number(t.brand.logoHeight) || 28, 16), 80),
       faviconUrl: safeUrl(t.brand.faviconUrl),
     },
