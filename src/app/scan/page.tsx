@@ -22,7 +22,7 @@ export default async function ScanHome() {
   const tools = TOOLS.filter((t) => t.perms.some((p) => can(p)));
   return (
     <>
-      <ScanHeader title="INKOT Scanner" back={null}
+      <ScanHeader title="KOTARE Scanner" back={null}
         right={<Link href="/admin" className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs"><Home className="size-3.5" />Admin</Link>} />
       <div className="mx-auto max-w-md space-y-4 p-4">
         <p className="text-sm text-muted">Signed in as <span className="font-semibold text-ink">{profile.full_name || profile.email}</span></p>

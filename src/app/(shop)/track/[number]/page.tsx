@@ -33,7 +33,7 @@ function buildSteps(t: TrackingData): Step[] {
     { key: "processing", label: "Preparing", at: firstAt("processing"), text: "Our team is picking your items.", icon: Clock, r: 1 },
     { key: "packed", label: pickup ? "Ready for collection" : "Packed", at: firstAt("packed"), text: pickup ? "Your order is waiting at the pickup point." : "Every item was checked and sealed.", icon: PackageCheck, r: 2 },
     ...(pickup ? [] : [{ key: "shipped", label: "On the way", at: firstAt("shipped"), text: o.courier ? `With ${o.courier}${o.tracking_code ? ` · ${o.tracking_code}` : ""}.` : "Your parcel has left our warehouse.", icon: Truck, r: 3 }]),
-    { key: "delivered", label: pickup ? "Collected" : "Delivered", at: firstAt("delivered"), text: "Enjoy your INKOT pieces!", icon: Package, r: 4 },
+    { key: "delivered", label: pickup ? "Collected" : "Delivered", at: firstAt("delivered"), text: "Enjoy your KOTARE pieces!", icon: Package, r: 4 },
   ];
   return raw.map((s) => ({ ...s, done: s.r <= now, current: s.r === now || (s.key === "packed" && pickup && now === 3) }));
 }

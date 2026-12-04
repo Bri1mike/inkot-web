@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Sparkles, Wand2, Shirt, Truck } from "lucide-react";
 import { env } from "@/lib/env";
 
-export const metadata: Metadata = { title: "INKOT Create — design your own" };
+export const metadata: Metadata = { title: "KOTARE Create — design your own" };
 
 const STEPS = [
   { icon: Shirt, title: "Pick your garment", text: "Cotton tee or oversized tee, colour and size." },
@@ -18,9 +18,9 @@ export default function CreatePage() {
         <div className="container-x py-24 text-center">
           <p className="eyebrow">Coming soon</p>
           <h1 className="h-display mx-auto mt-4 max-w-3xl text-5xl sm:text-6xl">Your imagination.<br /><span className="text-flame">Your style.</span></h1>
-          <p className="mx-auto mt-6 max-w-xl text-white/70">INKOT Create lets you design your own clothing with AI — no design skills or printer needed.</p>
+          <p className="mx-auto mt-6 max-w-xl text-white/70">KOTARE Create lets you design your own clothing with AI — no design skills or printer needed.</p>
           {env.whatsapp && (
-            <a href={`https://wa.me/${env.whatsapp}?text=${encodeURIComponent("Hi INKOT, please add me to the INKOT Create waitlist")}`}
+            <a href={`https://wa.me/${env.whatsapp}?text=${encodeURIComponent("Hi KOTARE, please add me to the KOTARE Create waitlist")}`}
               target="_blank" rel="noreferrer" className="btn-accent mt-8">Join the waitlist on WhatsApp</a>
           )}
         </div>

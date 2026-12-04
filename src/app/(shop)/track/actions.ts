@@ -10,7 +10,7 @@ export async function trackOrder(formData: FormData) {
   const contact = String(formData.get("contact") ?? "").trim();
   const back = String(formData.get("back") ?? "/track");
   const fail = (code: string) => redirect(`${back.startsWith("/") ? back : "/track"}${back.includes("?") ? "&" : "?"}error=${code}&n=${encodeURIComponent(number)}`);
-  if (!/^INK-\d{4,}$/.test(number)) fail("number");
+  if (!/^(KOT|INK)-\d{4,}$/.test(number)) fail("number");
   const { data } = await createAdminClient().from("orders").select("order_number, access_token, email, phone").eq("order_number", number).maybeSingle();
   if (!data) fail("notfound");
   if (!contact) redirect(`/track/${data!.order_number}`);

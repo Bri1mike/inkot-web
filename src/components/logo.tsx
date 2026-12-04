@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export interface Brand { name: string; logoUrl: string | null; logoHeight: number }
-const DEFAULT_BRAND: Brand = { name: "INKOT", logoUrl: null, logoHeight: 28 };
+const DEFAULT_BRAND: Brand = { name: "KOTARE", logoUrl: null, logoHeight: 28 };
 
 /** Uploaded logo if there is one, otherwise a typographic wordmark. */
 export function Logo({ className, inverted = false, brand = DEFAULT_BRAND }: { className?: string; inverted?: boolean; brand?: Brand }) {
@@ -12,12 +12,12 @@ export function Logo({ className, inverted = false, brand = DEFAULT_BRAND }: { c
         className={cn("block max-w-[200px] object-contain", inverted && "brightness-0 invert", className)} />
     );
   }
-  const name = brand.name || "INKOT";
+  const name = brand.name || "KOTARE";
   const tone = inverted ? "text-white" : "text-ink";
-  if (name.toUpperCase() === "INKOT") {
+  if (name.toUpperCase() === "KOTARE") {
     return (
       <span className={cn("inline-flex items-baseline font-display text-2xl font-black tracking-tight", className)}>
-        <span className={tone}>INK</span><span className="text-flame">O</span><span className={tone}>T</span>
+        <span className={tone}>K</span><span className="text-flame">O</span><span className={tone}>TARE</span>
       </span>
     );
   }

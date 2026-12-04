@@ -4,7 +4,7 @@ import { requireStaff } from "@/lib/admin";
 import { Logo } from "@/components/logo";
 import { AdminNav } from "./admin-nav";
 
-export const metadata: Metadata = { title: { default: "Admin", template: "%s · INKOT Admin" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "Admin", template: "%s · KOTARE Admin" }, robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

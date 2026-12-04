@@ -23,7 +23,7 @@ export async function loadEditor(productId: string | null) {
       id: randomUUID(), isNew: true, name: "", description: "", status: "draft", category_id: "", collection_id: "",
       tags: [], stock_class: "ready_to_wear", is_featured: false, gender: "unisex", price: "", compare_at: "", fabric: "", fit_notes: "",
       stretch: "", thickness: "", transparency: "", care: "", model_info: "", slug: "", media: [], colors: [], sizes: [],
-      skuPrefix: `INK-XX-${seq}`, variants: {}, chartType: "tops", sizeChart: {}, related: [],
+      skuPrefix: `KOT-XX-${seq}`, variants: {}, chartType: "tops", sizeChart: {}, related: [],
     };
     return { initial, categories: categories ?? [], collections: collections ?? [], catalog, stock: {}, canInventory: can("inventory") };
   }
@@ -44,7 +44,7 @@ export async function loadEditor(productId: string | null) {
     if (v.color && !colors.some((c) => c.name === v.color)) colors.push({ name: v.color, hex: v.color_hex ?? "#CCCCCC" });
     if (v.size && !sizes.includes(v.size)) sizes.push(v.size);
   }
-  const skuPrefix = variants[0]?.sku.split("-").slice(0, 3).join("-") ?? "INK-XX-001";
+  const skuPrefix = variants[0]?.sku.split("-").slice(0, 3).join("-") ?? "KOT-XX-001";
   const edits: EditorState["variants"] = {};
   const sizeChart: EditorState["sizeChart"] = {};
   let bottoms = 0;

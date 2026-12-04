@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   manifest: "/scan-manifest.webmanifest",
   icons: { apple: "/scan-icon.png" },
-  appleWebApp: { capable: true, title: "INKOT Scanner", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "KOTARE Scanner", statusBarStyle: "black-translucent" },
 };
 export const viewport: Viewport = { themeColor: "#0b0b0b", width: "device-width", initialScale: 1, maximumScale: 1 };
 

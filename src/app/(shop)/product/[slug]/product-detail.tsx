@@ -163,7 +163,7 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
           <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" /> {t.paymentLine}</li>
           {process.env.NEXT_PUBLIC_WHATSAPP_NUMBER && (
             <li><a className="flex gap-2 underline underline-offset-4" target="_blank" rel="noreferrer"
-              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi INKOT, I have a question about ${product.name}`)}`}>
+              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi KOTARE, I have a question about ${product.name}`)}`}>
               <MessageCircle className="size-4 shrink-0" /> Questions? Chat with us on WhatsApp</a></li>
           )}
         </ul>

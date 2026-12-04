@@ -129,7 +129,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             {isPickup ? (
               <>
                 <p className="label">Pick up from</p>
-                <p className="font-semibold">{pickupPoint?.name ?? "INKOT pickup point"}</p>
+                <p className="font-semibold">{pickupPoint?.name ?? "KOTARE pickup point"}</p>
                 {pickupPoint && <p>{pickupPoint.address}, {pickupPoint.city}</p>}
                 {pickupPoint?.hours && <p className="text-muted">Open {pickupPoint.hours}</p>}
                 {pickupPoint?.phone && <p className="text-muted">{pickupPoint.phone}</p>}

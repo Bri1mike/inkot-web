@@ -8,7 +8,7 @@ import { formatGHS } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import type { Order, VariantStock } from "@/lib/types";
 
-export const metadata = { title: { absolute: "Dashboard · INKOT Admin" } };
+export const metadata = { title: { absolute: "Dashboard · KOTARE Admin" } };
 
 interface Stats {
   can_see_financials: boolean;

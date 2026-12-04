@@ -2,7 +2,7 @@ import { Search } from "lucide-react";
 import { trackOrder } from "./actions";
 
 const ERRORS: Record<string, string> = {
-  number: "Order numbers look like INK-100123. You'll find yours on your receipt, confirmation message or parcel sticker.",
+  number: "Order numbers look like KOT-100123. You'll find yours on your receipt, confirmation message or parcel sticker.",
   notfound: "We couldn't find that order number. Check it and try again.",
   contact: "That phone number or email doesn't match this order. Use the one given when ordering.",
 };
@@ -17,7 +17,7 @@ export function TrackForm({ number = "", error, back = "/track", compact = false
       <input type="hidden" name="back" value={back} />
       {!number || !requireContact ? (
         <div><label className={lbl} htmlFor="trk-number">Order number</label>
-          <input id="trk-number" name="number" required defaultValue={number} placeholder="INK-100123" autoCapitalize="characters" className="input uppercase text-ink" /></div>
+          <input id="trk-number" name="number" required defaultValue={number} placeholder="KOT-100123" autoCapitalize="characters" className="input uppercase text-ink" /></div>
       ) : <input type="hidden" name="number" value={number} />}
       <div>
         <label className={lbl} htmlFor="trk-contact">Phone number or email {requireContact ? "" : <span className={dark ? "font-normal text-white/50" : "font-normal text-muted"}>(to see full details)</span>}</label>

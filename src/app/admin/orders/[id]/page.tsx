@@ -66,7 +66,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <div className="card overflow-hidden print:border-0">
-            <div className="hidden p-4 print:block"><p className="text-xl font-bold">INKOT · Packing slip · {o.order_number}</p></div>
+            <div className="hidden p-4 print:block"><p className="text-xl font-bold">KOTARE · Packing slip · {o.order_number}</p></div>
             <table className="w-full text-sm">
               <thead className="border-b border-line text-left text-xs uppercase text-muted"><tr><th className="p-3">Item</th><th className="p-3">SKU</th><th className="p-3 text-center">Qty</th><th className="p-3 text-center print:hidden">Scanned</th><th className="p-3 text-right">Total</th></tr></thead>
               <tbody className="divide-y divide-line">

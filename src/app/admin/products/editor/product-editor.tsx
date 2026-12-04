@@ -286,7 +286,7 @@ export function ProductEditor({ initial, categories, collections, catalog, stock
           <Card title="Photos & videos" action={<span className="text-xs text-muted">Drag to reorder · first photo is the main image</span>}>
             {!hasVideo && s.media.length > 0 && (
               <p className="mb-3 flex items-center gap-2 rounded-lg bg-flame/10 px-3 py-2 text-xs text-flame-dark">
-                <Film className="size-3.5" /> Add a 15–45 second video of the real garment — it is INKOT&apos;s main selling point.
+                <Film className="size-3.5" /> Add a 15–45 second video of the real garment — it is KOTARE&apos;s main selling point.
               </p>
             )}
             <div
@@ -485,14 +485,14 @@ export function ProductEditor({ initial, categories, collections, catalog, stock
           {/* Upsell */}
           <Card title="Complete the look" action={<span className="flex items-center gap-1 text-xs text-muted"><Sparkles className="size-3.5 text-flame" />Upsell</span>}>
             <RelatedPicker value={s.related} catalog={catalog.filter((c) => c.id !== s.id)} onChange={(r) => set("related", r)} />
-            <p className="mt-3 text-xs text-muted">Shown on this product page and in the shopping bag. If you leave it empty, INKOT suggests items from the same collection and items customers bought together.</p>
+            <p className="mt-3 text-xs text-muted">Shown on this product page and in the shopping bag. If you leave it empty, KOTARE suggests items from the same collection and items customers bought together.</p>
           </Card>
 
           {/* SEO */}
           <Card title="Search engine listing">
             <div className="rounded-lg bg-paper p-4">
               <p className="text-xs text-[#202124]">{siteUrl.replace(/^https?:\/\//, "")} › product › {slug}</p>
-              <p className="mt-1 text-lg leading-snug text-[#1a0dab]">{s.name || "Product title"} · INKOT</p>
+              <p className="mt-1 text-lg leading-snug text-[#1a0dab]">{s.name || "Product title"} · KOTARE</p>
               <p className="mt-1 text-sm text-[#4d5156]">{priceP != null && <>GH₵{(priceP / 100).toFixed(2)} · </>}{metaDescription}</p>
             </div>
             <div className="mt-4">
@@ -537,7 +537,7 @@ export function ProductEditor({ initial, categories, collections, catalog, stock
               <div><Label>Tags</Label><TagInput value={s.tags} onChange={(t) => set("tags", t)} /></div>
               <div><Label>Stock type</Label>
                 <select value={s.stock_class} onChange={(e) => set("stock_class", e.target.value as EditorState["stock_class"])} className={field}>
-                  <option value="ready_to_wear">Ready-to-wear (INKOT Shop)</option>
+                  <option value="ready_to_wear">Ready-to-wear (KOTARE Shop)</option>
                   <option value="blank">Blank garment (for printing)</option>
                 </select></div>
               <label className="flex items-center justify-between gap-3 text-sm">

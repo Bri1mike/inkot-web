@@ -125,7 +125,7 @@ export function CheckoutForm({ zones, pickupPoints, settings, prefill }: {
           <div className="grid gap-3 sm:grid-cols-2">
             <Choice active={method === "delivery"} onClick={() => setMethod("delivery")} icon={Truck} title="Home delivery" subtitle="Delivered to your door across Ghana" />
             <Choice active={method === "pickup"} onClick={() => setMethod("pickup")} icon={Store} title="Pick up" disabled={!pickupAvailable}
-              subtitle={pickupAvailable ? "Collect from an INKOT pickup point — free" : "Not available right now"} right={pickupAvailable ? "Free" : undefined} />
+              subtitle={pickupAvailable ? "Collect from an KOTARE pickup point — free" : "Not available right now"} right={pickupAvailable ? "Free" : undefined} />
           </div>
 
           {method === "delivery" ? (

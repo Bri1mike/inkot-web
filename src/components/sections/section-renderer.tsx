@@ -202,7 +202,7 @@ async function Collections({ s }: { s: S }) {
                 <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
               </>
             )}
-            <p className="h-display relative text-2xl">{c.name.replace("INKOT ", "")}</p>
+            <p className="h-display relative text-2xl">{c.name.replace(/^(KOTARE|INKOT) /, "")}</p>
             <p className="relative text-sm opacity-80">{c.description}</p>
             <ArrowRight className="absolute right-6 top-6 size-5 transition group-hover:translate-x-1" />
           </Link>
@@ -432,7 +432,7 @@ async function CollectionTabs({ s }: { s: S }) {
   const all = await getCollections(dept());
   const picked = list(s, "collections").map((it) => ({ slug: str(it, "collection"), label: str(it, "label") })).filter((x) => x.slug);
   const tabs = (picked.length ? picked : all.slice(0, 4).map((c) => ({ slug: c.slug, label: "" })))
-    .map((t) => ({ ...t, label: t.label || all.find((c) => c.slug === t.slug)?.name.replace("INKOT ", "") || t.slug }));
+    .map((t) => ({ ...t, label: t.label || all.find((c) => c.slug === t.slug)?.name.replace(/^(KOTARE|INKOT) /, "") || t.slug }));
   if (!tabs.length) return null;
   const limit = Math.min(Math.max(num(s, "limit", 8), 2), 16);
   const [lists, availability] = await Promise.all([Promise.all(tabs.map((t) => getProducts({ collection: t.slug, limit, dept: dept() }))), getCatalogAvailability()]);

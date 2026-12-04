@@ -37,18 +37,18 @@ const PAGES: Record<string, { title: string; body: React.ReactNode }> = {
           <li>Items must be unworn, unwashed and in their original packaging.</li>
           <li>Once we receive and check the item, we refund to your original payment method (Mobile Money or card) within 3–5 working days.</li>
           <li>If we sent the wrong or a faulty item, we cover return delivery.</li>
-          <li><b>Personalised (INKOT Create) items</b> are made just for you and cannot be returned unless they arrive damaged or misprinted.</li>
+          <li><b>Personalised (KOTARE Create) items</b> are made just for you and cannot be returned unless they arrive damaged or misprinted.</li>
         </ul>
         <p className="text-sm text-muted">Please have this policy reviewed against your final business terms before launch.</p>
       </>
     ),
   },
   about: {
-    title: "About INKOT",
+    title: "About KOTARE",
     body: (
       <>
-        <p><b>Style Within Reach.</b> INKOT is a Ghanaian fashion and lifestyle brand making modern, quality clothing affordable, transparent, accessible and personal.</p>
-        <p>We film every piece we sell so you can see the real fabric, fit and finish before you buy. We publish real measurements. We deliver nationwide. And soon, with INKOT Create, you&apos;ll be able to design your own clothing — no design skills needed.</p>
+        <p><b>Style Within Reach.</b> KOTARE is a Ghanaian fashion and lifestyle brand making modern, quality clothing affordable, transparent, accessible and personal.</p>
+        <p>We film every piece we sell so you can see the real fabric, fit and finish before you buy. We publish real measurements. We deliver nationwide. And soon, with KOTARE Create, you&apos;ll be able to design your own clothing — no design skills needed.</p>
       </>
     ),
   },

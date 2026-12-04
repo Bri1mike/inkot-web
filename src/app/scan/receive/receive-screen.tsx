@@ -26,7 +26,7 @@ export function ReceiveScreen() {
     const r = await lookupCode(code);
     setBusy(false);
     if (!r.ok) { feedback("error"); return show(r.error, "error"); }
-    if (r.data.type !== "variant") { feedback("error"); return show("Unknown item — link supplier barcodes from New sale or print INKOT stickers", "error"); }
+    if (r.data.type !== "variant") { feedback("error"); return show("Unknown item — link supplier barcodes from New sale or print KOTARE stickers", "error"); }
     const d = r.data;
     const line = po.purchase_order_items.find((l) => l.variant_id === d.variant_id);
     if (!line) { feedback("error"); return show(`${d.product_name} ${d.size ?? ""} is not on ${po.po_number}`, "error"); }

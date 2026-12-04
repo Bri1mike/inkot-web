@@ -78,7 +78,7 @@ const variantSchema = z.object({
   sku_prefix: z.string().trim().min(3).max(30),
 });
 
-/** Creates one variant per size for a colour, e.g. INK-TS-001-BLK-M */
+/** Creates one variant per size for a colour, e.g. KOT-TS-001-BLK-M */
 export async function addVariants(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const { sb } = await requireStaff({ perm: "catalog" });
   const productId = str(fd, "product_id");

@@ -49,7 +49,7 @@ export function PackScreen({ queue }: { queue: Q[] }) {
       feedback("error");
       return show(d.reason === "not_in_order" ? `✗ WRONG ITEM: ${d.product_name ?? ""} ${d.variant ?? ""} is not in this order`
         : d.reason === "already_packed" ? `Already scanned all ${d.product_name} ${d.variant ?? ""}`
-        : d.reason === "unknown_code" ? "Unknown code — is this an INKOT sticker?" : `Order is ${d.status}`, "error");
+        : d.reason === "unknown_code" ? "Unknown code — is this an KOTARE sticker?" : `Order is ${d.status}`, "error");
     }
     setOrder((o) => o && { ...o, status: "processing", order_items: o.order_items.map((i) => (i.product_name === d.product_name && i.variant_label === d.variant && i.packed_qty < i.quantity && i.packed_qty + 1 === d.packed ? { ...i, packed_qty: d.packed! } : i)) });
     // Re-sync from the server so counts are exact.

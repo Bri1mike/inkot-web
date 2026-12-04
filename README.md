@@ -1,6 +1,6 @@
-# INKOT — Style Within Reach
+# KOTARE — Style Within Reach
 
-The online store and stock management system for INKOT. It has two parts:
+The online store and stock management system for KOTARE. It has two parts:
 
 - **Storefront**: video-first product pages, cart, Mobile Money and card checkout through Paystack, nationwide delivery zones, order tracking and customer accounts.
 - **Admin** (`/admin`): dashboard, orders and fulfilment, products and variants (SKUs), photo and video uploads, live inventory, an append-only stock ledger, stock takes, and purchase orders with landed-cost calculation.
@@ -17,7 +17,7 @@ The online store and stock management system for INKOT. It has two parts:
 | **Stock ledger** | Every change to stock is a row in `stock_movements`: receipt, sale, return, damage, count correction, adjustment or production use. Rows **can never be edited or deleted**. A correction is recorded as a new row. |
 | **On hand / Reserved / Available** | When a customer starts checkout, items are **reserved** for 30 minutes so nobody else can buy them. When payment is confirmed, the reservation becomes a sale. If they don't pay, the hold is released automatically. |
 | **Landed cost** | When you receive a purchase order, the system adds the supplier price × exchange rate to that line's share of shipping, duties and other costs. Each SKU keeps a **weighted average cost**, so the dashboard shows true gross profit. |
-| **Blanks** | Products marked "Blank garment" are tracked separately and are ready for INKOT Create printing. |
+| **Blanks** | Products marked "Blank garment" are tracked separately and are ready for KOTARE Create printing. |
 
 All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Prices, totals, stock reservations and payment confirmation all run **inside the database** (`supabase/migrations/…_stock_and_order_functions.sql`), so a bug or tampered request in the website cannot oversell, change a price or skip payment.
 
@@ -27,7 +27,7 @@ All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Pric
 
 ### 1. Create the Supabase project
 1. Create a project at [supabase.com](https://supabase.com). Pick a region close to Ghana, such as `eu-west` (London/Frankfurt).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0011`), then `seed.sql` and `seed_demo_media.sql` for demo data.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0012`), then `seed.sql` and `seed_demo_media.sql` for demo data.
 3. *(Optional)* Run `supabase/seed.sql` to load 5 demo products with stock. You can archive them later.
 4. Go to **Authentication → URL Configuration**:
    - Site URL: your domain (e.g. `https://inkot.com.gh`)
@@ -133,7 +133,7 @@ scripts/check-migrations.mjs   automated database checks
 `POST /api/checkout` accepts `Authorization: Bearer <Supabase access token>` from a mobile app and an optional `returnUrl` deep link (allowed only if it starts with `APP_RETURN_URL_PREFIX`, e.g. `inkot://`). It returns the Paystack `accessCode` for the native Paystack SDK. The mobile app can read the catalogue directly from Supabase with the same public key and security rules as the website.
 
 ## Next steps (roadmap)
-- **INKOT Create**: AI design studio, print queue, generation credits. The schema already separates blank garments, and `production_use` movements are ready.
+- **KOTARE Create**: AI design studio, print queue, generation credits. The schema already separates blank garments, and `production_use` movements are ready.
 - SMS/WhatsApp order notifications (e.g. via Hubtel or Arkesel)
 - Discount codes, reviews, loyalty and referral programme
 - Handova integration for delivery booking and tracking

@@ -47,7 +47,7 @@ export default async function ProductPage({ params }: { params: Params }) {
     description: product.description,
     image: product.product_media.filter((m) => m.kind === "image").map((m) => m.url),
     sku: product.product_variants[0]?.sku,
-    brand: { "@type": "Brand", name: "INKOT" },
+    brand: { "@type": "Brand", name: "KOTARE" },
     offers: {
       "@type": "Offer",
       priceCurrency: "GHS",

@@ -85,7 +85,7 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
               <p className="mb-3 text-sm font-semibold">Add line</p>
               <ActionForm action={addPurchaseOrderItem} resetOnSuccess className="grid gap-3 sm:grid-cols-4">
                 <input type="hidden" name="purchase_order_id" value={po.id} />
-                <div className="sm:col-span-2"><label className="label">SKU</label><input name="sku" required placeholder="INK-TS-001-BLK-L" className="input py-2 font-mono uppercase" /></div>
+                <div className="sm:col-span-2"><label className="label">SKU</label><input name="sku" required placeholder="KOT-TS-001-BLK-L" className="input py-2 font-mono uppercase" /></div>
                 <div><label className="label">Quantity</label><input name="qty" type="number" min={1} required className="input py-2" /></div>
                 <div><label className="label">Unit cost ({po.currency})</label><input name="unit_cost" inputMode="decimal" required className="input py-2" /></div>
                 <div className="sm:col-span-4"><SubmitButton variant="accent">Add to PO</SubmitButton></div>

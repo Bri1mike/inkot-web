@@ -254,6 +254,16 @@ const fo = await one(`select find_by_code($1) r`, [waO.order_number.toLowerCase(
 fo.r.type === "order" && fo.r.order_id === waO.id ? ok("scanning a parcel QR finds the order") : fail(JSON.stringify(fo.r));
 const fv = await one(`select find_by_code($1) r`, [sv.sku.toLowerCase()]);
 fv.r.type === "variant" && fv.r.variant_id === sv.id ? ok("scanning a product sticker finds the item and its stock") : fail(JSON.stringify(fv.r));
+waO.order_number.startsWith("KOT-") ? ok(`new orders are numbered ${waO.order_number}`) : fail(`order number ${waO.order_number}`);
+const fl = await one(`select find_by_code($1) r`, [`https://www.kotaregh.com/track/${waO.order_number}`]);
+fl.r.type === "order" && fl.r.order_id === waO.id ? ok("scanning a tracking-link QR finds the order") : fail(JSON.stringify(fl.r));
+await db.query(`update orders set order_number = 'INK-' || substring(order_number from 5) where id = $1`, [waO.id]);
+const fOld = await one(`select find_by_code($1) r`, [`https://www.inkotgh.com/track/${waO.order_number.replace("KOT-", "INK-")}`]);
+fOld.r.type === "order" && fOld.r.order_id === waO.id ? ok("old INK- stickers still scan") : fail(JSON.stringify(fOld.r));
+await db.query(`update orders set order_number = 'KOT-' || substring(order_number from 5) where id = $1`, [waO.id]);
+const brandLeft = await one(`select count(*)::int n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosrc like '%INKOT%'`);
+const siteLeft = await one(`select (select count(*) from site_settings where theme::text like '%INKOT%') + (select count(*) from pages where sections::text like '%INKOT%') + (select count(*) from collections where name like '%INKOT%') n`);
+brandLeft.n === 0 && Number(siteLeft.n) === 0 ? ok("no INKOT left in functions, theme, pages or collections") : fail(JSON.stringify([brandLeft, siteLeft]));
 const otherV = await one(`select sku from product_variants where id not in ($1, $2) limit 1`, [sv.id, sv2.id]);
 const wrongO = await one(`select pack_scan($1, $2) r`, [waO.id, otherV.sku]);
 wrongO.r.ok === false && wrongO.r.reason === "not_in_order" ? ok("wrong item is rejected while packing") : fail(JSON.stringify(wrongO.r));

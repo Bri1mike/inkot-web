@@ -1,7 +1,7 @@
 {
   "theme": {
     "brand": {
-      "name": "INKOT",
+      "name": "KOTARE",
       "logoUrl": null,
       "logoHeight": 28,
       "faviconUrl": null
@@ -46,7 +46,7 @@
         "href": "/collections"
       },
       {
-        "label": "INKOT Create",
+        "label": "KOTARE Create",
         "href": "/create",
         "badge": "Soon"
       }
@@ -70,7 +70,7 @@
               "href": "/collections"
             },
             {
-              "label": "INKOT Create",
+              "label": "KOTARE Create",
               "href": "/create"
             }
           ]
@@ -100,7 +100,7 @@
           "title": "Company",
           "links": [
             {
-              "label": "About INKOT",
+              "label": "About KOTARE",
               "href": "/help/about"
             },
             {
@@ -138,7 +138,7 @@
       "inStock": "In stock — ready to ship"
     },
     "seo": {
-      "title": "INKOT — Style Within Reach",
+      "title": "KOTARE — Style Within Reach",
       "description": "Affordable, contemporary fashion in Ghana. See every piece on video before you buy, pay with Mobile Money or card, and get it delivered nationwide."
     }
   },
@@ -241,7 +241,7 @@
       "type": "image_text",
       "enabled": true,
       "settings": {
-        "eyebrow": "INKOT Create · Coming soon",
+        "eyebrow": "KOTARE Create · Coming soon",
         "heading": "Your imagination. Your style.",
         "text": "Describe a design in your own words, preview it on a tee, and we print and deliver it. No design skills needed.",
         "buttonLabel": "Join the waitlist",

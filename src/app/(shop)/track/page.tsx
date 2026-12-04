@@ -3,7 +3,7 @@ import { MessageCircle, PackageSearch, QrCode, Truck } from "lucide-react";
 import { getTheme } from "@/lib/site";
 import { TrackForm } from "./track-form";
 
-export const metadata: Metadata = { title: "Track your order", description: "See where your INKOT order is — preparing, on the way or ready to collect." };
+export const metadata: Metadata = { title: "Track your order", description: "See where your KOTARE order is — preparing, on the way or ready to collect." };
 
 export default async function TrackPage({ searchParams }: { searchParams: Promise<{ error?: string; n?: string }> }) {
   const [{ error, n }, theme] = await Promise.all([searchParams, getTheme()]);
@@ -24,7 +24,7 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
       </section>
       <section className="container-x grid gap-6 py-14 sm:grid-cols-3">
         {[
-          { icon: PackageSearch, title: "Find your order number", text: "It starts with INK- and is on your confirmation message, receipt and parcel sticker." },
+          { icon: PackageSearch, title: "Find your order number", text: "It starts with KOT- (or INK- for older orders) and is on your confirmation message, receipt and parcel sticker." },
           { icon: QrCode, title: "Scan the parcel", text: "Point your phone camera at the QR code on the parcel sticker to open this page for your order." },
           { icon: Truck, title: "Live updates", text: "Every step, from packing to delivery, is updated as our team scans your parcel." },
         ].map((c) => (

@@ -23,8 +23,8 @@ export interface TrackingData {
 
 export function cleanNumber(raw: string) {
   const s = raw.trim().toUpperCase().replace(/\s+/g, "");
-  const m = s.match(/INK-?(\d{4,})/);
-  return m ? `INK-${m[1]}` : s;
+  const m = s.match(/(KOT|INK)-?(\d{4,})/);
+  return m ? `${m[1]}-${m[2]}` : s;
 }
 
 /** Order number + the phone or email used: the same check as /track. */

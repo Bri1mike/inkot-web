@@ -18,7 +18,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 const PALETTES: { name: string; colors: Theme["colors"] }[] = [
-  { name: "INKOT", colors: { primary: "#0B0B0B", accent: "#FF6A00", soft: "#F4F4F4", background: "#FFFFFF", text: "#0B0B0B" } },
+  { name: "KOTARE", colors: { primary: "#0B0B0B", accent: "#FF6A00", soft: "#F4F4F4", background: "#FFFFFF", text: "#0B0B0B" } },
   { name: "Kente gold", colors: { primary: "#1A1A1A", accent: "#D9A400", soft: "#F7F3E8", background: "#FFFFFF", text: "#1A1A1A" } },
   { name: "Forest", colors: { primary: "#14301F", accent: "#D97B29", soft: "#EEF2EC", background: "#FFFFFF", text: "#14301F" } },
   { name: "Navy & coral", colors: { primary: "#14213D", accent: "#FF6B5B", soft: "#EEF1F6", background: "#FFFFFF", text: "#14213D" } },
@@ -234,11 +234,11 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
                   <p className="line-clamp-2 text-xs text-muted">{t.seo.description}</p>
                 </div>
               </Panel>
-              <Panel title="Social links" description="Shown in the footer. Use a handle (@inkot) or a full link. WhatsApp: number with country code.">
+              <Panel title="Social links" description="Shown in the footer. Use a handle (@kotare) or a full link. WhatsApp: number with country code.">
                 <div className="grid gap-3 sm:grid-cols-2">
                   {(Object.keys(t.social) as (keyof Theme["social"])[]).map((k) => (
                     <div key={k}><Label>{{ instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", x: "X (Twitter)", youtube: "YouTube", whatsapp: "WhatsApp" }[k]}</Label>
-                      <input className={field} value={t.social[k]} placeholder={k === "whatsapp" ? "233241234567" : "@inkot"} onChange={(e) => patch("social", { [k]: e.target.value } as Partial<Theme["social"]>)} /></div>
+                      <input className={field} value={t.social[k]} placeholder={k === "whatsapp" ? "233241234567" : "@kotare"} onChange={(e) => patch("social", { [k]: e.target.value } as Partial<Theme["social"]>)} /></div>
                   ))}
                 </div>
               </Panel>
@@ -246,7 +246,7 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
           )}
 
           <div className="mt-6">
-            <button type="button" onClick={() => { if (confirm("Reset every design setting to the original INKOT look? You can still discard before saving.")) setT(defaults); }}
+            <button type="button" onClick={() => { if (confirm("Reset every design setting to the original KOTARE look? You can still discard before saving.")) setT(defaults); }}
               className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink"><RotateCcw className="size-3.5" />Reset all design settings to default</button>
           </div>
         </div>
