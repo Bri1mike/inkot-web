@@ -44,7 +44,9 @@ export type FontKey = keyof typeof FONTS;
 // ----------------------------------------------------------------- sections
 export type SectionType =
   | "hero" | "features" | "product_grid" | "collections" | "image_text" | "banner"
-  | "rich_text" | "video" | "testimonials" | "faq" | "spacer";
+  | "rich_text" | "video" | "testimonials" | "faq" | "spacer"
+  | "product_carousel" | "collection_tabs" | "featured_product" | "gallery" | "columns"
+  | "countdown" | "newsletter" | "logos" | "order_tracking";
 
 export interface Section {
   id: string;

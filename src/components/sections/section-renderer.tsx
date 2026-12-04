@@ -5,7 +5,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
-import { getCatalogAvailability, getCollections, getProducts } from "@/lib/catalog";
+import { getCatalogAvailability, getCollections, getProductBySlug, getProducts } from "@/lib/catalog";
+import { formatGHS } from "@/lib/money";
+import type { SectionStyle } from "@/lib/site-sections";
+import { TrackForm } from "@/app/(shop)/track/track-form";
+import { Carousel, Countdown, NewsletterForm, Reveal, Tabs } from "./client-widgets";
 import type { Section } from "@/lib/site-types";
 import { cn } from "@/lib/utils";
 
@@ -377,27 +381,273 @@ function Spacer({ s }: { s: S }) {
   return <div className={cn("container-x flex items-center", h)} aria-hidden>{s.divider === true && <hr className="w-full border-line" />}</div>;
 }
 
+
+// ----------------------------------------------------------------- more sections
+function productOpts(s: S, limit: number) {
+  const source = str(s, "source", "new");
+  return source === "featured" ? { featured: true, limit }
+    : source === "collection" && str(s, "collection") ? { collection: str(s, "collection"), limit }
+    : source === "category" && str(s, "category") ? { category: str(s, "category"), limit }
+    : { sort: "new" as const, limit };
+}
+
+function Heading({ s, center, viewAll }: { s: S; center?: boolean; viewAll?: string | null }) {
+  if (!str(s, "heading") && !str(s, "eyebrow")) return null;
+  return (
+    <div className={cn("mb-8 flex items-end justify-between gap-4", center && "justify-center text-center")}>
+      <div>
+        {str(s, "eyebrow") && <p className="eyebrow">{str(s, "eyebrow")}</p>}
+        {str(s, "heading") && <h2 className="h-display mt-2 text-3xl sm:text-4xl"><Accent text={str(s, "heading")} /></h2>}
+      </div>
+      {viewAll && <Link href={viewAll} className="shrink-0 text-sm font-semibold underline-offset-4 hover:underline">View all</Link>}
+    </div>
+  );
+}
+
+async function ProductCarousel({ s }: { s: S }) {
+  const limit = Math.min(Math.max(num(s, "limit", 10), 3), 24);
+  let [products, availability] = await Promise.all([getProducts(productOpts(s, limit)), getCatalogAvailability()]);
+  if (!products.length && str(s, "source") === "featured") products = await getProducts({ sort: "new", limit });
+  const src = str(s, "source", "new");
+  const viewAll = s.showViewAll === false ? null : src === "collection" ? `/shop?collection=${str(s, "collection")}` : src === "category" ? `/shop?category=${str(s, "category")}` : "/shop";
+  return (
+    <section className="container-x py-16">
+      <Heading s={s} viewAll={viewAll} />
+      {products.length ? (
+        <Carousel>
+          {products.map((p) => <div key={p.id} className="w-[46%] shrink-0 snap-start sm:w-[31%] lg:w-[23%]"><ProductCard product={p} available={availability[p.id]} /></div>)}
+        </Carousel>
+      ) : <div className="card p-10 text-center text-muted">Products will appear here once they are published.</div>}
+    </section>
+  );
+}
+
+async function CollectionTabs({ s }: { s: S }) {
+  const all = await getCollections();
+  const picked = list(s, "collections").map((it) => ({ slug: str(it, "collection"), label: str(it, "label") })).filter((x) => x.slug);
+  const tabs = (picked.length ? picked : all.slice(0, 4).map((c) => ({ slug: c.slug, label: "" })))
+    .map((t) => ({ ...t, label: t.label || all.find((c) => c.slug === t.slug)?.name.replace("INKOT ", "") || t.slug }));
+  if (!tabs.length) return null;
+  const limit = Math.min(Math.max(num(s, "limit", 8), 2), 16);
+  const [lists, availability] = await Promise.all([Promise.all(tabs.map((t) => getProducts({ collection: t.slug, limit }))), getCatalogAvailability()]);
+  return (
+    <section className="container-x py-16">
+      {str(s, "heading") && <h2 className="h-display mb-6 text-center text-3xl sm:text-4xl"><Accent text={str(s, "heading")} /></h2>}
+      <div className="[&_[role=tablist]]:justify-center">
+        <Tabs labels={tabs.map((t) => t.label)} panels={lists.map((ps, i) => (
+          <div key={i}>
+            {ps.length ? <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">{ps.map((p) => <ProductCard key={p.id} product={p} available={availability[p.id]} />)}</div>
+              : <p className="py-10 text-center text-muted">No products in this collection yet.</p>}
+            <div className="mt-8 text-center"><Link href={`/shop?collection=${tabs[i].slug}`} className="btn-outline">Shop {tabs[i].label}</Link></div>
+          </div>
+        ))} />
+      </div>
+    </section>
+  );
+}
+
+async function FeaturedProduct({ s }: { s: S }) {
+  const slug = str(s, "product");
+  const p = slug ? await getProductBySlug(slug) : (await getProducts({ featured: true, limit: 1 }))[0] ?? null;
+  const bg = str(s, "background", "soft");
+  const dark = isDark(bg);
+  if (!p) return <section className="container-x py-8"><div className="card p-10 text-center text-muted">Choose a product in the designer.</div></section>;
+  const imgs = p.product_media.filter((m) => m.kind === "image");
+  const price = p.price_pesewas;
+  const compare = p.compare_at_pesewas;
+  return (
+    <section className="container-x py-8">
+      <div className={cn("card grid overflow-hidden lg:grid-cols-2", BG[bg] || "bg-paper")}>
+        <div className={cn("relative grid min-h-80 grid-cols-2 gap-1 bg-ink/5", str(s, "imageSide") === "right" && "lg:order-2")}>
+          {imgs.slice(0, 2).map((m, i) => <Media key={m.id} src={m.url} alt={m.alt ?? p.name} className={cn("size-full object-cover", imgs.length === 1 && "col-span-2", i === 0 && imgs.length > 1 && "")} />)}
+          {imgs.length === 0 && <div className="col-span-2" />}
+        </div>
+        <div className="flex flex-col justify-center space-y-4 p-10 lg:p-14">
+          {str(s, "eyebrow") && <p className={cn("eyebrow", bg === "accent" && "text-white")}>{str(s, "eyebrow")}</p>}
+          <h2 className="h-display text-4xl"><Accent text={str(s, "heading") || p.name} /></h2>
+          <p className="text-2xl font-bold">{formatGHS(price)}{compare && compare > price && <span className={cn("ml-2 text-base font-normal line-through", dark ? "text-white/50" : "text-muted")}>{formatGHS(compare)}</span>}</p>
+          {(str(s, "text") || p.description) && <p className={cn("max-w-md whitespace-pre-line", dark ? "text-white/75" : "text-muted")}>{(str(s, "text") || p.description || "").slice(0, 400)}</p>}
+          <div><Btn label={str(s, "buttonLabel") || "Shop now"} href={`/product/${p.slug}`} variant={dark ? "primary" : "accent"} dark={dark} /></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const RATIO: Record<string, string> = { portrait: "aspect-[4/5]", square: "aspect-square", landscape: "aspect-[16/10]" };
+const GCOLS: Record<number, string> = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-2 lg:grid-cols-4", 5: "sm:grid-cols-3 lg:grid-cols-5" };
+
+function Gallery({ s }: { s: S }) {
+  const items = list(s, "items").filter((it) => str(it, "imageUrl"));
+  return (
+    <section className="container-x py-16">
+      <Heading s={s} center />
+      {items.length ? (
+        <div className={cn("grid grid-cols-2 gap-3", GCOLS[num(s, "columns", 3)] ?? GCOLS[3])}>
+          {items.map((it, i) => {
+            const inner = (
+              <figure className={cn("group relative overflow-hidden rounded-[var(--card-radius,1rem)] bg-paper", RATIO[str(s, "ratio", "portrait")])}>
+                <Media src={str(it, "imageUrl")} alt={str(it, "caption")} className="size-full object-cover transition duration-500 group-hover:scale-105" />
+                {str(it, "caption") && <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 to-transparent p-3 pt-10 text-sm font-semibold text-white">{str(it, "caption")}</figcaption>}
+              </figure>
+            );
+            return str(it, "href") ? <Link key={i} href={str(it, "href")}>{inner}</Link> : <div key={i}>{inner}</div>;
+          })}
+        </div>
+      ) : <div className="card p-10 text-center text-muted">Add images in the designer.</div>}
+    </section>
+  );
+}
+
+function Columns({ s }: { s: S }) {
+  const items = list(s, "items");
+  const bg = str(s, "background", "white");
+  const dark = isDark(bg);
+  const center = str(s, "align", "center") === "center";
+  const cols = { 1: "", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "sm:grid-cols-2 lg:grid-cols-4" }[Math.min(items.length, 4) as 1 | 2 | 3 | 4] ?? "";
+  return (
+    <section className={cn("py-16", BG[bg])}>
+      <div className="container-x">
+        {str(s, "heading") && <h2 className={cn("h-display mb-10 text-3xl sm:text-4xl", center && "text-center")}><Accent text={str(s, "heading")} /></h2>}
+        <div className={cn("grid gap-8", cols)}>
+          {items.map((it, i) => {
+            const Icon = ICONS[str(it, "icon")] ?? Star;
+            return (
+              <div key={i} className={cn("space-y-3", center && "text-center")}>
+                {str(it, "imageUrl")
+                  ? <Media src={str(it, "imageUrl")} alt={str(it, "title")} className="aspect-[16/10] w-full rounded-[var(--card-radius,1rem)] object-cover" />
+                  : <span className={cn("inline-flex size-12 items-center justify-center rounded-full", dark ? "bg-white/10" : "bg-flame/10")}><Icon className={cn("size-6", bg === "accent" ? "text-white" : "text-flame")} /></span>}
+                <p className="text-lg font-bold">{str(it, "title")}</p>
+                {str(it, "text") && <p className={cn("text-sm", dark ? "text-white/75" : "text-muted")}>{str(it, "text")}</p>}
+                {str(it, "linkLabel") && <Link href={str(it, "href") || "#"} className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{str(it, "linkLabel")}<ArrowRight className="size-3.5" /></Link>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CountdownSection({ s }: { s: S }) {
+  const bg = str(s, "background", "primary");
+  const dark = isDark(bg);
+  return (
+    <section className="container-x py-8">
+      <div className={cn("card px-6 py-14 text-center", BG[bg] || "bg-paper")}>
+        <div className="mx-auto max-w-2xl space-y-5">
+          {str(s, "heading") && <h2 className="h-display text-3xl sm:text-5xl"><Accent text={str(s, "heading")} accentClass={bg === "accent" ? "text-ink" : "text-flame"} /></h2>}
+          {str(s, "text") && <p className={dark ? "text-white/75" : "text-muted"}>{str(s, "text")}</p>}
+          <Countdown endsAt={str(s, "endsAt")} endedText={str(s, "endedText", "It's live!")} dark={dark} />
+          {str(s, "buttonLabel") && <div className="flex justify-center pt-2"><Btn label={str(s, "buttonLabel")} href={str(s, "buttonHref")} variant={bg === "accent" ? "primary" : "accent"} dark={dark} /></div>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Newsletter({ s, id }: { s: S; id: string }) {
+  const bg = str(s, "background", "soft");
+  const dark = isDark(bg);
+  return (
+    <section className={cn("py-16", BG[bg])}>
+      <div className="container-x max-w-2xl space-y-4 text-center">
+        {str(s, "heading") && <h2 className="h-display text-3xl sm:text-4xl"><Accent text={str(s, "heading")} /></h2>}
+        {str(s, "text") && <p className={dark ? "text-white/75" : "text-muted"}>{str(s, "text")}</p>}
+        <div className="relative pt-2"><NewsletterForm collect={str(s, "collect", "email")} buttonLabel={str(s, "buttonLabel", "Join")} successText={str(s, "successText", "You're on the list!")} source={`section:${id}`} dark={dark} /></div>
+      </div>
+    </section>
+  );
+}
+
+function Logos({ s }: { s: S }) {
+  const items = list(s, "items").filter((it) => str(it, "imageUrl"));
+  return (
+    <section className="container-x py-12">
+      {str(s, "heading") && <p className="mb-6 text-center text-xs font-semibold uppercase tracking-widest text-muted">{str(s, "heading")}</p>}
+      {items.length ? (
+        <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+          {items.map((it, i) => {
+            const img = <Media src={str(it, "imageUrl")} alt={str(it, "name")} className={cn("h-8 w-auto max-w-[140px] object-contain sm:h-10", s.grayscale !== false && "opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0")} />;
+            return str(it, "href") ? <a key={i} href={str(it, "href")} target="_blank" rel="noreferrer">{img}</a> : <span key={i}>{img}</span>;
+          })}
+        </div>
+      ) : <p className="text-center text-sm text-muted">Add logos in the designer.</p>}
+    </section>
+  );
+}
+
+function OrderTracking({ s }: { s: S }) {
+  const bg = str(s, "background", "primary");
+  const dark = isDark(bg);
+  return (
+    <section className="container-x py-8">
+      <div className={cn("card grid gap-8 p-8 md:grid-cols-2 md:items-center md:p-12", BG[bg] || "bg-paper")}>
+        <div>
+          <h2 className="h-display text-3xl sm:text-4xl"><Accent text={str(s, "heading", "Track your order")} accentClass={bg === "accent" ? "text-ink" : "text-flame"} /></h2>
+          {str(s, "text") && <p className={cn("mt-3", dark ? "text-white/75" : "text-muted")}>{str(s, "text")}</p>}
+        </div>
+        <TrackForm compact dark={dark} />
+      </div>
+    </section>
+  );
+}
+
+// ----------------------------------------------------------------- style wrapper
+const PAD: Record<string, string> = { none: "0", s: "1rem", m: "2.5rem", l: "4rem", xl: "6rem" };
+
+function Styled({ sec, edit, children }: { sec: Section; edit?: boolean; children: React.ReactNode }) {
+  const st = ((sec.settings ?? {}) as { _style?: SectionStyle })._style ?? {};
+  const hex = (v?: string) => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
+  const style: React.CSSProperties = {
+    backgroundColor: hex(st.bgColor), color: hex(st.textColor),
+    paddingTop: st.padTop ? PAD[st.padTop] : undefined, paddingBottom: st.padBottom ? PAD[st.padBottom] : undefined,
+  };
+  const anchor = st.anchor?.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 40) || undefined;
+  const content = st.animate === "fade" || st.animate === "rise" ? <Reveal kind={st.animate}>{children}</Reveal> : children;
+  return (
+    <div id={anchor} data-section-id={edit ? sec.id : undefined} data-section-type={edit ? sec.type : undefined}
+      className={cn("scroll-mt-24", st.hideMobile && (edit ? "max-md:opacity-30" : "max-md:hidden"), st.hideDesktop && (edit ? "md:opacity-30" : "md:hidden"),
+        (st.padTop || st.padBottom) && "[&>section]:!py-0 [&>div>section]:!py-0", hex(st.textColor) && "[&_.text-muted]:!text-current [&_.text-muted]:opacity-75")}
+      style={style}>
+      {content}
+    </div>
+  );
+}
+
 // ----------------------------------------------------------------- renderer
-export async function SectionRenderer({ sections }: { sections: Section[] }) {
+export async function SectionRenderer({ sections, edit = false }: { sections: Section[]; edit?: boolean }) {
   return (
     <>
       {sections.map((sec, i) => {
         const s = (sec.settings ?? {}) as S;
         const key = sec.id || `${sec.type}-${i}`;
-        switch (sec.type) {
-          case "hero": return <Hero key={key} s={s} first={i === 0} />;
-          case "features": return <Features key={key} s={s} />;
-          case "product_grid": return <ProductGrid key={key} s={s} />;
-          case "collections": return <Collections key={key} s={s} />;
-          case "image_text": return <ImageText key={key} s={s} />;
-          case "banner": return <Banner key={key} s={s} />;
-          case "rich_text": return <RichText key={key} s={s} />;
-          case "video": return <VideoSection key={key} s={s} />;
-          case "testimonials": return <Testimonials key={key} s={s} />;
-          case "faq": return <Faq key={key} s={s} />;
-          case "spacer": return <Spacer key={key} s={s} />;
-          default: return null;
-        }
+        const body = (() => {
+          switch (sec.type) {
+            case "hero": return <Hero s={s} first={i === 0} />;
+            case "features": return <Features s={s} />;
+            case "product_grid": return <ProductGrid s={s} />;
+            case "collections": return <Collections s={s} />;
+            case "image_text": return <ImageText s={s} />;
+            case "banner": return <Banner s={s} />;
+            case "rich_text": return <RichText s={s} />;
+            case "video": return <VideoSection s={s} />;
+            case "testimonials": return <Testimonials s={s} />;
+            case "faq": return <Faq s={s} />;
+            case "spacer": return <Spacer s={s} />;
+            case "product_carousel": return <ProductCarousel s={s} />;
+            case "collection_tabs": return <CollectionTabs s={s} />;
+            case "featured_product": return <FeaturedProduct s={s} />;
+            case "gallery": return <Gallery s={s} />;
+            case "columns": return <Columns s={s} />;
+            case "countdown": return <CountdownSection s={s} />;
+            case "newsletter": return <Newsletter s={s} id={sec.id} />;
+            case "logos": return <Logos s={s} />;
+            case "order_tracking": return <OrderTracking s={s} />;
+            default: return null;
+          }
+        })();
+        return body ? <Styled key={key} sec={sec} edit={edit}>{body}</Styled> : null;
       })}
     </>
   );

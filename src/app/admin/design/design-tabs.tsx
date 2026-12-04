@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function DesignTabs() {
   const path = usePathname();
   if (/^\/admin\/design\/pages\/[^/]+/.test(path)) return null; // the page builder has its own toolbar
-  const tabs = [{ href: "/admin/design", label: "Theme" }, { href: "/admin/design/pages", label: "Pages" }];
+  const tabs = [{ href: "/admin/design", label: "Theme" }, { href: "/admin/design/pages", label: "Pages" }, { href: "/admin/design/subscribers", label: "Subscribers" }];
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>

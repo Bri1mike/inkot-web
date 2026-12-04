@@ -292,5 +292,13 @@ await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
   lvl1.on_hand === lvl0.on_hand ? ok("refund after a scanned return doesn't restock twice") : fail(JSON.stringify([lvl0, lvl1]));
   await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
 }
+{
+  console.log("Newsletter");
+  await db.query(`insert into newsletter_subscribers (email, source) values ('ama@example.com', 'test')`);
+  await db.query(`insert into newsletter_subscribers (phone, source) values ('0241234567', 'test')`);
+  await expectError(`insert into newsletter_subscribers (email) values ('ama@example.com')`, [], "duplicate", "same email can't sign up twice");
+  await expectError(`insert into newsletter_subscribers (source) values ('x')`, [], "newsletter_contact", "a sign-up needs an email or phone");
+  await expectError(`insert into newsletter_subscribers (phone) values ('12345')`, [], "check", "phone must be a Ghana number");
+}
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll database checks passed");
 process.exit(failures ? 1 : 0);

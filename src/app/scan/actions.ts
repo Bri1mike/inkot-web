@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/admin";
 import type { Permission } from "@/lib/permissions";
+import { normaliseGhanaPhone } from "@/lib/utils";
 
 export type CodeResult =
   | { type: "variant"; variant_id: string; sku: string; barcode: string | null; color: string | null; size: string | null;
@@ -77,7 +78,7 @@ export async function createSale(input: SaleInput) {
   const res = await run<{ id: string; order_number: string; total_pesewas: number; status: string }>(["sales"], (sb) =>
     sb.rpc("create_offline_order", {
       p_items: input.items.filter((i) => i.quantity > 0),
-      p_customer: input.customer,
+      p_customer: { ...input.customer, phone: input.customer.phone ? normaliseGhanaPhone(input.customer.phone) ?? input.customer.phone.trim() : undefined },
       p_channel: input.channel,
       p_delivery_method: input.deliveryMethod,
       p_payment: input.payment,

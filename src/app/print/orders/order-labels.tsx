@@ -53,7 +53,7 @@ function Parcel({ o, brand, f, big }: { o: LabelOrder; brand: string; f: { w: st
           <p className="mt-1 text-[7pt]">{new Date(o.created_at).toLocaleDateString("en-GH", { day: "numeric", month: "short", year: "numeric" })} · {CHANNEL_LABEL[o.channel as SalesChannel] ?? o.channel}</p>
           <p className="mt-2 text-[15pt] font-black leading-none">{o.order_number}</p>
         </div>
-        <QR value={o.order_number} size={big ? 92 : 80} />
+        <QR value={`${typeof window !== "undefined" ? window.location.origin : ""}/track/${o.order_number}`} size={big ? 92 : 80} />
       </div>
 
       <div className="border-b-2 border-black py-2">
@@ -92,7 +92,7 @@ function Parcel({ o, brand, f, big }: { o: LabelOrder; brand: string; f: { w: st
       </div>
 
       <div className="mt-2 flex items-end justify-between border-t-2 border-black pt-2">
-        <div className="text-[7pt]">{o.courier && <>Courier: <b>{o.courier}</b>{o.tracking_code ? ` · ${o.tracking_code}` : ""}<br /></>}Scan QR to update this order.</div>
+        <div className="text-[7pt]">{o.courier && <>Courier: <b>{o.courier}</b>{o.tracking_code ? ` · ${o.tracking_code}` : ""}<br /></>}Customer: scan QR to track · Staff: scan to update</div>
         <Barcode value={o.order_number} height={32} width={1.4} />
       </div>
     </div>

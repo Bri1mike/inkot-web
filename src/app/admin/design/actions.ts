@@ -196,3 +196,11 @@ export async function savePageSettings(pageId: string, input: {
   if (slug !== before.slug) revalidatePath(`/pages/${slug}`);
   return { ok: true, slug };
 }
+
+export async function removeSubscriber(id: string): Promise<Result> {
+  const { sb } = await requireStaff({ perm: "design" });
+  const { error } = await sb.from("newsletter_subscribers").delete().eq("id", id);
+  if (error) return { error: dbError(error.message) };
+  revalidatePath("/admin/design/subscribers");
+  return { ok: true };
+}

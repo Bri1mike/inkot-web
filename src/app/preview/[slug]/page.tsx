@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Preview", robots: { index: false, fo
 
 /** Draft preview for the design team (used by the page builder's live preview). */
 export default async function PreviewPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ embed?: string }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ embed?: string; edit?: string }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const [res, theme] = await Promise.all([getSitePage(slug, true), getTheme()]);
@@ -20,5 +20,5 @@ export default async function PreviewPage({ params, searchParams }: {
       <Link href={`/admin/design/pages`} className="underline">Back to designer</Link>
     </div>
   );
-  return <PageView theme={theme} page={res.page} sections={res.sections} banner={banner} />;
+  return <PageView theme={theme} page={res.page} sections={res.sections} banner={banner} edit={Boolean(sp.edit)} />;
 }

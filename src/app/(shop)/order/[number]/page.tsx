@@ -160,7 +160,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
       </div>
 
       <div className="mt-10 text-center">
-        <Link href="/shop" className="btn-outline">Continue shopping</Link>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href={`/track/${order.order_number}?token=${order.access_token}`} className="btn-primary">Track this order</Link>
+          <Link href="/shop" className="btn-outline">Continue shopping</Link>
+        </div>
       </div>
     </div>
   );
