@@ -27,7 +27,7 @@ All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Pric
 
 ### 1. Create the Supabase project
 1. Create a project at [supabase.com](https://supabase.com). Pick a region close to Ghana, such as `eu-west` (London/Frankfurt).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0009`), then `seed.sql` and `seed_demo_media.sql` for demo data.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0010`), then `seed.sql` and `seed_demo_media.sql` for demo data.
 3. *(Optional)* Run `supabase/seed.sql` to load 5 demo products with stock. You can archive them later.
 4. Go to **Authentication → URL Configuration**:
    - Site URL: your domain (e.g. `https://inkot.com.gh`)
@@ -161,3 +161,9 @@ Stickers:
 - **Parcel sticker** (4×6 in, A6 or A4): order number as QR + barcode, customer and address or pickup point, amount to collect, item checklist with SKUs. Print one from an order, or all parcels to fulfil from the Orders page. In-store sales print an 80 mm till receipt.
 
 Every scan that changes stock or an order is recorded with the staff member and time (stock ledger, order timeline, activity log).
+
+## Drag-and-drop builder & order tracking
+
+- **Builder** (Website design → Pages → Edit): full-screen, Elementor-style. Drag widgets from the panel onto the page (a line shows where they will land), drag sections on the page or in the Navigator to reorder, click any section to edit it (Content / Style / Advanced), undo/redo (Ctrl+Z / Ctrl+Shift+Z), preview at desktop, tablet and phone widths. 20 widgets including product carousel, collection showcase tabs, featured product, gallery, columns, countdown, newsletter signup, logo strip and order tracking. Style options per section: colours, spacing, entrance animation, hide on phone/desktop, anchor links.
+- **Subscribers** (Website design → Subscribers): sign-ups from newsletter sections, with CSV download.
+- **Order tracking**: `/track` (order number, optional phone/email) and `/track/INK-…`. Shows a timeline (placed → confirmed → preparing → packed → on the way → delivered, or ready for collection → collected), delivery estimate from the zone, courier, amount due on delivery and auto-refreshes. Personal details and items only after the customer confirms their phone or email (remembered for 60 days on that device). The QR on parcel stickers opens this page; staff scanning it in the scanner still opens the order.
