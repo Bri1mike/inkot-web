@@ -219,5 +219,78 @@ await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
 const pub = await one(`select count(*)::int n from pages where status = 'published'`);
 pub.n === 1 ? ok("new pages start as drafts") : fail("published " + pub.n);
 
+
+{
+console.log("Offline sales & scanning");
+const avail = async (id) => (await one(`select available, on_hand from variant_stock where variant_id = $1`, [id]));
+const cashier = await one(`insert into auth.users (email) values ('cashier@inkot.test') returning id`);
+const packer = await one(`insert into auth.users (email) values ('packer@inkot.test') returning id`);
+await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+await db.query(`update profiles set role = 'staff', permissions = '{sales}' where id = $1`, [cashier.id]);
+await db.query(`update profiles set role = 'staff', permissions = '{scanner}' where id = $1`, [packer.id]);
+const sv = await one(`select v.id, v.sku from product_variants v join variant_stock s on s.variant_id = v.id where s.available >= 5 order by v.sku limit 1`);
+const sv2 = await one(`select v.id, v.sku from product_variants v join variant_stock s on s.variant_id = v.id where s.available >= 5 and v.id <> $1 order by v.sku limit 1`, [sv.id]);
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [packer.id]);
+await expectError(`select create_offline_order($1::jsonb)`, [JSON.stringify([{ variant_id: sv.id, quantity: 1 }])], "sales", "only staff with 'sales' can record offline sales");
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [cashier.id]);
+const sBefore = await avail(sv.id);
+const shopO = await one(`select * from create_offline_order($1::jsonb, '{}'::jsonb, 'in_store', 'in_store', 'cash', null, null, null, 500)`,
+  [JSON.stringify([{ variant_id: sv.id, quantity: 2 }])]);
+const sAfter = await avail(sv.id);
+shopO.status === "delivered" && shopO.payment_status === "paid" && shopO.channel === "in_store" && shopO.created_by === cashier.id
+  ? ok(`in-store sale ${shopO.order_number}: paid, handed over, recorded by the cashier`) : fail(JSON.stringify(shop));
+sAfter.on_hand === sBefore.on_hand - 2 ? ok("in-store sale takes stock from the same pool as the website") : fail(JSON.stringify([sBefore, sAfter]));
+shopO.total_pesewas === shopO.subtotal_pesewas - 500 ? ok("discount applied") : fail("discount");
+const payO = await one(`select count(*)::int n from payments where order_id = $1 and provider = 'offline'`, [shopO.id]);
+payO.n === 1 ? ok("payment recorded for the till") : fail("payment");
+await expectError(`select create_offline_order($1::jsonb, '{}'::jsonb, 'in_store', 'in_store', 'cod')`, [JSON.stringify([{ variant_id: sv.id, quantity: 1 }])], "paid at the counter", "in-store handovers must be paid");
+await expectError(`select create_offline_order($1::jsonb)`, [JSON.stringify([{ variant_id: sv.id, quantity: 400 }])], "OUT_OF_STOCK", "cannot sell more than is available");
+const waO = await one(`select * from create_offline_order($1::jsonb, $2::jsonb, 'whatsapp', 'delivery', 'cod', $3, null, null, 0, 'Call before delivery')`,
+  [JSON.stringify([{ variant_id: sv.id, quantity: 1 }, { variant_id: sv2.id, quantity: 1 }]), JSON.stringify({ full_name: "Kojo", phone: "0201112222", city: "Kumasi", address_line: "Adum" }), zone.id]);
+waO.status === "confirmed" && waO.payment_status === "unpaid" && waO.delivery_pesewas === zone.fee_pesewas ? ok("WhatsApp order on cash-on-delivery waits for packing") : fail(JSON.stringify(wa));
+
+await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [packer.id]);
+const fo = await one(`select find_by_code($1) r`, [waO.order_number.toLowerCase()]);
+fo.r.type === "order" && fo.r.order_id === waO.id ? ok("scanning a parcel QR finds the order") : fail(JSON.stringify(fo.r));
+const fv = await one(`select find_by_code($1) r`, [sv.sku.toLowerCase()]);
+fv.r.type === "variant" && fv.r.variant_id === sv.id ? ok("scanning a product sticker finds the item and its stock") : fail(JSON.stringify(fv.r));
+const otherV = await one(`select sku from product_variants where id not in ($1, $2) limit 1`, [sv.id, sv2.id]);
+const wrongO = await one(`select pack_scan($1, $2) r`, [waO.id, otherV.sku]);
+wrongO.r.ok === false && wrongO.r.reason === "not_in_order" ? ok("wrong item is rejected while packing") : fail(JSON.stringify(wrongO.r));
+await one(`select pack_scan($1, $2) r`, [waO.id, sv.sku]);
+const dupO = await one(`select pack_scan($1, $2) r`, [waO.id, sv.sku]);
+dupO.r.reason === "already_packed" ? ok("scanning the same item twice is caught") : fail(JSON.stringify(dupO.r));
+await expectError(`select scanner_set_status($1, 'packed')`, [waO.id], "still to scan", "parcel cannot be sealed until every item is scanned");
+const lastScan = await one(`select pack_scan($1, $2) r`, [waO.id, sv2.sku]);
+lastScan.r.complete === true ? ok("all items scanned") : fail(JSON.stringify(lastScan.r));
+const packedO = await one(`select * from scanner_set_status($1, 'packed')`, [waO.id]);
+packedO.status === "packed" && packedO.packed_by === packer.id ? ok("packed and verified by scan") : fail(JSON.stringify(packedO));
+await one(`select * from scanner_set_status($1, 'shipped', 'Handova', 'HV-1')`, [waO.id]);
+await one(`select * from scanner_set_status($1, 'delivered')`, [waO.id]);
+const codPaid = await one(`select * from record_cod_payment($1, 'mobile_money')`, [waO.id]);
+codPaid.payment_status === "paid" && codPaid.status === "delivered" ? ok("dispatch, delivery and cash collection by scan") : fail(JSON.stringify(codPaid));
+
+const b2 = await avail(sv.id);
+await one(`select return_order_items($1, $2::jsonb, 'Wrong size')`, [waO.id, JSON.stringify([{ variant_id: sv.id, quantity: 1, restock: true }])]);
+const a2 = await avail(sv.id);
+a2.on_hand === b2.on_hand + 1 ? ok("returned item goes back into stock") : fail(JSON.stringify([b2, a2]));
+await expectError(`select return_order_items($1, $2::jsonb)`, [waO.id, JSON.stringify([{ variant_id: sv.id, quantity: 1 }])], "can still be returned", "cannot return more than was sold");
+const b3 = await avail(sv2.id);
+await one(`select return_order_items($1, $2::jsonb, 'Torn')`, [waO.id, JSON.stringify([{ variant_id: sv2.id, quantity: 1, restock: false }])]);
+const a3 = await avail(sv2.id);
+const dmg = await one(`select count(*)::int n from stock_movements where reference_id = $1 and movement_type = 'damage'`, [waO.id]);
+a3.on_hand === b3.on_hand && dmg.n === 1 ? ok("damaged returns are logged and written off") : fail(JSON.stringify([b3, a3, dmg]));
+await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+
+}
+{
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [admin.id]);
+  const wa = await one(`select o.id, oi.variant_id from orders o join order_items oi on oi.order_id = o.id where o.channel = 'whatsapp' and oi.returned_qty > 0 limit 1`);
+  const lvl0 = await one(`select on_hand from stock_levels where variant_id = $1`, [wa.variant_id]);
+  await one(`select * from update_order_status($1, 'refunded')`, [wa.id]);
+  const lvl1 = await one(`select on_hand from stock_levels where variant_id = $1`, [wa.variant_id]);
+  lvl1.on_hand === lvl0.on_hand ? ok("refund after a scanned return doesn't restock twice") : fail(JSON.stringify([lvl0, lvl1]));
+  await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+}
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll database checks passed");
 process.exit(failures ? 1 : 0);

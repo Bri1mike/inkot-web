@@ -93,7 +93,7 @@ export async function POST(request: Request) {
 
   try {
     const init = await initializeTransaction({
-      email: o.email,
+      email: o.email ?? "",
       amountPesewas: o.total_pesewas,
       reference,
       callbackUrl: safeReturn

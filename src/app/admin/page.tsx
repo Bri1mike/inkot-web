@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, Boxes, Coins, PackageCheck, TrendingUp } from "lucide-react";
 import { requireStaff } from "@/lib/admin";
 import { PageHeader } from "@/components/admin/page-header";
+import { ScannerCard } from "@/components/admin/scanner-card";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { formatGHS } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
@@ -43,6 +44,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader title="Dashboard" description="Last 30 days at a glance." />
+      {(can("scanner") || can("sales")) && <ScannerCard canSell={can("sales")} />}
       {denied && <p className="mb-6 rounded-xl border border-line bg-white p-4 text-sm">You don&apos;t have access to that section. Ask an admin if you need it.</p>}
       {s.cod_outstanding > 0 && (
         <Link href="/admin/orders?status=all" className="mb-4 flex items-center gap-3 rounded-xl border border-line bg-white p-4 text-sm">

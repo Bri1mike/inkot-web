@@ -43,22 +43,28 @@ export interface DeliveryZone {
 
 export interface Order {
   id: string; order_number: string; access_token: string; customer_id: string | null;
-  email: string; phone: string; full_name: string; region: string | null; city: string | null;
+  email: string | null; phone: string | null; full_name: string; region: string | null; city: string | null;
   address_line: string | null; landmark: string | null; gps_address: string | null;
   delivery_zone_id: string | null; subtotal_pesewas: number; delivery_pesewas: number;
   discount_pesewas: number; total_pesewas: number; status: OrderStatus;
   payment_status: "unpaid" | "paid" | "failed" | "refunded"; payment_channel: string | null;
   paystack_reference: string | null; paid_at: string | null; reserved_until: string | null;
   courier: string | null; tracking_code: string | null; needs_attention: boolean;
-  delivery_method: "delivery" | "pickup"; payment_method: "paystack" | "cod"; pickup_point_id: string | null;
+  delivery_method: "delivery" | "pickup" | "in_store"; payment_method: "paystack" | "cod" | "offline"; pickup_point_id: string | null;
+  channel: SalesChannel; created_by: string | null; packed_verified_at: string | null; packed_by: string | null;
   customer_note: string | null; internal_note: string | null; created_at: string;
 }
 
 export interface OrderItem {
   id: string; order_id: string; variant_id: string; product_name: string; variant_label: string | null;
   sku: string; image_url: string | null; unit_price_pesewas: number; unit_cost_pesewas: number;
-  quantity: number; line_total_pesewas: number;
+  quantity: number; line_total_pesewas: number; packed_qty: number; returned_qty: number;
 }
+
+export type SalesChannel = "online" | "in_store" | "whatsapp" | "phone" | "instagram" | "tiktok" | "other";
+export const CHANNEL_LABEL: Record<SalesChannel, string> = {
+  online: "Website", in_store: "In store", whatsapp: "WhatsApp", phone: "Phone call", instagram: "Instagram", tiktok: "TikTok", other: "Other",
+};
 
 export interface OrderEvent { id: number; order_id: string; status: OrderStatus | null; note: string | null; is_public: boolean; created_at: string }
 

@@ -32,7 +32,11 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
 
   return (
     <div className="max-w-6xl">
-      <PageHeader title={po.po_number} description={`${supplier?.name} · ${supplier?.country} · created ${formatDate(po.created_at)}`} actions={<StatusBadge status={po.status} />} />
+      <PageHeader title={po.po_number} description={`${supplier?.name} · ${supplier?.country} · created ${formatDate(po.created_at)}`} actions={<>
+        <StatusBadge status={po.status} />
+        {["ordered", "in_transit", "partially_received"].includes(po.status) && <a href="/scan/receive" className="btn-outline btn-sm">Receive by scanning</a>}
+        {["partially_received", "received"].includes(po.status) && <a href={`/admin/labels?po=${po.id}`} className="btn-outline btn-sm">Print stickers for received items</a>}
+      </>} />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-4">
         {[["Goods", `${po.currency} ${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`], ["Goods in GH₵", formatGHS(goodsGhs)],

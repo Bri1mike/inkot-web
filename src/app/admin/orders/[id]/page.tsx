@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ExternalLink } from "lucide-react";
+import { AlertTriangle, ExternalLink, Printer, ScanLine } from "lucide-react";
 import { requireStaff } from "@/lib/admin";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -9,7 +9,7 @@ import { changeOrderStatus, recordCodPayment, saveOrderNote } from "../../action
 import { formatGHS } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import { env } from "@/lib/env";
-import type { Order, OrderEvent, OrderItem } from "@/lib/types";
+import { CHANNEL_LABEL, type Order, type OrderEvent, type OrderItem, type SalesChannel } from "@/lib/types";
 import { PrintButton } from "./print-button";
 
 export const metadata = { title: "Order" };
@@ -39,16 +39,21 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const lines = (items ?? []) as OrderItem[];
   const cost = lines.reduce((n, l) => n + l.unit_cost_pesewas * l.quantity, 0);
   const closed = ["cancelled", "refunded", "expired"].includes(o.status);
-  const phoneIntl = o.phone.replace(/^0/, "233");
+  const phoneIntl = (o.phone ?? "").replace(/^0/, "233");
+  const inStore = o.delivery_method === "in_store";
+  const { data: seller } = o.created_by ? await sb.from("profiles").select("full_name, email").eq("id", o.created_by).maybeSingle() : { data: null };
+  const { data: packer } = o.packed_by ? await sb.from("profiles").select("full_name, email").eq("id", o.packed_by).maybeSingle() : { data: null };
 
   return (
     <>
       <PageHeader
         title={o.order_number}
-        description={`Placed ${formatDate(o.created_at, true)}`}
+        description={`${CHANNEL_LABEL[o.channel as SalesChannel] ?? "Website"} order · ${formatDate(o.created_at, true)}${seller ? ` · recorded by ${seller.full_name || seller.email}` : ""}`}
         actions={<>
           <StatusBadge status={o.status} />
+          <a href={`/print/orders?ids=${o.id}`} target="_blank" className="btn-outline btn-sm"><Printer className="size-3.5" /> {inStore ? "Receipt" : "Parcel sticker"}</a>
           <PrintButton />
+          {["paid", "confirmed", "processing"].includes(o.status) && !inStore && <Link href="/scan/pack" className="btn-outline btn-sm"><ScanLine className="size-3.5" /> Scan & pack</Link>}
           <a href={`${env.siteUrl}/order/${o.order_number}?token=${o.access_token}`} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><ExternalLink className="size-3.5" /> Customer view</a>
         </>}
       />
@@ -63,18 +68,20 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           <div className="card overflow-hidden print:border-0">
             <div className="hidden p-4 print:block"><p className="text-xl font-bold">INKOT · Packing slip · {o.order_number}</p></div>
             <table className="w-full text-sm">
-              <thead className="border-b border-line text-left text-xs uppercase text-muted"><tr><th className="p-3">Item</th><th className="p-3">SKU</th><th className="p-3 text-center">Qty</th><th className="p-3 text-right">Total</th></tr></thead>
+              <thead className="border-b border-line text-left text-xs uppercase text-muted"><tr><th className="p-3">Item</th><th className="p-3">SKU</th><th className="p-3 text-center">Qty</th><th className="p-3 text-center print:hidden">Scanned</th><th className="p-3 text-right">Total</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l) => (
                   <tr key={l.id}><td className="p-3 font-medium">{l.product_name}<p className="text-xs text-muted">{l.variant_label}</p></td>
                     <td className="p-3 font-mono text-xs">{l.sku}</td><td className="p-3 text-center text-base font-bold">{l.quantity}</td>
+                    <td className="p-3 text-center text-xs print:hidden">{l.packed_qty >= l.quantity ? <span className="font-semibold text-olive">✓ {l.packed_qty}</span> : `${l.packed_qty}/${l.quantity}`}{l.returned_qty > 0 && <span className="block font-semibold text-flame">{l.returned_qty} returned</span>}</td>
                     <td className="p-3 text-right">{formatGHS(l.line_total_pesewas)}</td></tr>
                 ))}
               </tbody>
             </table>
             <div className="space-y-1 border-t border-line p-4 text-sm">
               <div className="flex justify-between"><span>Subtotal</span><span>{formatGHS(o.subtotal_pesewas)}</span></div>
-              <div className="flex justify-between"><span>{isPickup ? `Pickup (${o.pickup_points?.name ?? ""})` : `Delivery (${o.delivery_zones?.name ?? ""})`}</span><span>{o.delivery_pesewas ? formatGHS(o.delivery_pesewas) : "Free"}</span></div>
+              <div className="flex justify-between"><span>{inStore ? "Handed over in store" : isPickup ? `Pickup (${o.pickup_points?.name ?? ""})` : `Delivery (${o.delivery_zones?.name ?? ""})`}</span><span>{o.delivery_pesewas ? formatGHS(o.delivery_pesewas) : "Free"}</span></div>
+              {o.discount_pesewas > 0 && <div className="flex justify-between"><span>Discount</span><span>− {formatGHS(o.discount_pesewas)}</span></div>}
               <div className="flex justify-between font-bold"><span>Total</span><span>{formatGHS(o.total_pesewas)}</span></div>
               {can("reports") && <div className="flex justify-between text-xs text-muted print:hidden"><span>Landed cost of goods · gross profit</span><span>{formatGHS(cost)} · {formatGHS(o.subtotal_pesewas - cost)}</span></div>}
             </div>
@@ -110,7 +117,14 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             </div>
           )}
 
-          {!closed && canFulfil && (
+          {["packed", "shipped", "delivered"].includes(o.status) && !inStore && (
+            <div className={`card p-4 text-sm ${o.packed_verified_at ? "border-olive/40 bg-olive/5" : "border-amber-300 bg-amber-50"}`}>
+              {o.packed_verified_at
+                ? <p><b className="text-olive">✓ Packed by scan</b> — every item was checked{packer ? ` by ${packer.full_name || packer.email}` : ""} on {formatDate(o.packed_verified_at, true)}.</p>
+                : <p><b className="text-amber-800">Packed without scanning.</b> Items were not checked one by one.</p>}
+            </div>
+          )}
+          {!closed && canFulfil && !inStore && (
             <div className="card p-5">
               <p className="mb-3 text-sm font-semibold">Fulfilment</p>
               <ActionForm action={changeOrderStatus} className="space-y-3">
@@ -132,9 +146,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           <div className="card p-5 text-sm">
             <p className="label">Customer</p>
             <p className="font-semibold">{o.full_name}</p>
-            <p><a href={`tel:${o.phone}`} className="underline">{o.phone}</a> · <a href={`https://wa.me/${phoneIntl}`} target="_blank" rel="noreferrer" className="underline">WhatsApp</a></p>
+            {o.phone && <p><a href={`tel:${o.phone}`} className="underline">{o.phone}</a> · <a href={`https://wa.me/${phoneIntl}`} target="_blank" rel="noreferrer" className="underline">WhatsApp</a></p>}
             <p className="text-muted">{o.email}</p>
-            {isPickup ? (
+            {inStore ? <p className="mt-4 text-muted">Bought in store.</p> : isPickup ? (
               <>
                 <p className="label mt-4">Customer will collect from</p>
                 <p className="font-medium">{o.pickup_points?.name}</p>
@@ -143,7 +157,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             ) : (
               <>
                 <p className="label mt-4">Deliver to</p>
-                <p>{o.address_line}</p><p>{o.city}, {o.region}</p>
+                <p>{o.address_line}</p><p>{[o.city, o.region].filter(Boolean).join(", ")}</p>
                 {o.landmark && <p>Landmark: {o.landmark}</p>}
                 {o.gps_address && <p>GPS: <span className="font-mono">{o.gps_address}</span></p>}
               </>
@@ -153,7 +167,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
 
           <div className="card p-5 text-sm">
             <p className="label">Payment</p>
-            <p>Method: <b>{isCod ? (isPickup ? "Pay on collection" : "Cash on delivery") : "Paid online (Paystack)"}</b></p>
+            <p>Method: <b>{isCod ? (isPickup ? "Pay on collection" : "Cash on delivery") : o.payment_method === "offline" ? `Paid offline (${(o.payment_channel ?? "").replace("_", " ")})` : "Paid online (Paystack)"}</b></p>
             <p>Status: <b className="capitalize">{o.payment_status}</b>{o.paid_at && ` · ${formatDate(o.paid_at, true)}`}</p>
             {(payments ?? []).map((p) => (
               <p key={p.reference} className="mt-1 text-xs text-muted">

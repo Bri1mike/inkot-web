@@ -27,7 +27,7 @@ All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Pric
 
 ### 1. Create the Supabase project
 1. Create a project at [supabase.com](https://supabase.com). Pick a region close to Ghana, such as `eu-west` (London/Frankfurt).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0008`), then `seed.sql` and `seed_demo_media.sql` for demo data.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0009`), then `seed.sql` and `seed_demo_media.sql` for demo data.
 3. *(Optional)* Run `supabase/seed.sql` to load 5 demo products with stock. You can archive them later.
 4. Go to **Authentication → URL Configuration**:
    - Site URL: your domain (e.g. `https://inkot.com.gh`)
@@ -145,3 +145,19 @@ Admin → **Website design** (needs the `design` permission; the "Designer" pres
 - **Theme**: logo and favicon, colour palettes, heading/body fonts (13 self-hosted fonts), base text size, heading size/weight/case/spacing, button shape and style, corner style, announcement bar, menu links, footer columns, social links, store text labels (Add to bag, stock messages…), SEO. A live mini-preview updates as you edit; nothing changes for customers until **Save & publish**.
 - **Pages**: the home page plus any number of pages and landing pages at `/pages/<address>`. Build them from sections (hero, feature icons, product grid, collection tiles, image with text, promo banner, text block, video, testimonials, FAQ, spacer): add, drag to reorder, hide, duplicate, delete. Edits autosave to a private draft (`page_drafts`) shown in the live preview (desktop/mobile); **Publish** makes them live. Landing pages can hide the header and footer.
 - **Media**: images and videos upload to the `product-media` bucket under `site/`. Each upload field shows the recommended size and warns if a file is too small, the wrong shape, too long or too heavy. Hero: desktop 2400 × 1200 (2:1), mobile 1080 × 1350 (4:5), video MP4 1920 × 1080, 10–30 s, ideally under 15 MB.
+
+## Phone scanner, offline sales and stickers
+
+Open **/scan** on any phone (Admin → Phone scanner, or scan the QR on the dashboard). It uses the phone camera (Chrome on Android uses the built-in detector; iPhone Safari uses ZXing). USB/Bluetooth scanners and typed codes work in the same box. Add it to the home screen for one-tap access.
+
+Who can do what (Admin → Team):
+- **Offline sales** (`sales`): New sale — scan items, choose channel (in store, WhatsApp, phone, Instagram, TikTok), hand over now / delivery / pickup, cash · MoMo · card · bank · pay on delivery, discount. Stock comes off the same pool as the website and never takes units held by online shoppers.
+- **Phone scanner** (`scanner`): Pack (scan the order QR, then every item — wrong items are rejected and the parcel can't be sealed until all are scanned), Dispatch (scan parcels as they leave, with the courier), Delivered/collected (with cash/MoMo collection for pay-on-delivery), Returns (scan items back; restock or write off as damaged), Look up.
+- Receive stock (needs `purchasing`) and Stock count (needs `inventory`) are also on the scanner.
+- Presets: *Shop assistant* (sales + scanner), *Packer / rider* (scanner).
+
+Stickers:
+- **Product stickers** (Admin → Product stickers): one code per size/colour — the SKU, or a supplier barcode linked from the scanner. Thermal 40×30 / 50×30 / 50×25 mm or A4 sheets (24 or 40 per page). "Print stickers for received items" on a purchase order fills quantities automatically.
+- **Parcel sticker** (4×6 in, A6 or A4): order number as QR + barcode, customer and address or pickup point, amount to collect, item checklist with SKUs. Print one from an order, or all parcels to fulfil from the Orders page. In-store sales print an 80 mm till receipt.
+
+Every scan that changes stock or an order is recorded with the staff member and time (stock ledger, order timeline, activity log).
