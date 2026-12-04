@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(env.siteUrl),
     title: { default: theme.seo.title, template: `%s · ${theme.brand.name}` },
     description: theme.seo.description,
-    icons: theme.brand.faviconUrl ? { icon: theme.brand.faviconUrl } : undefined,
+    icons: { ...(theme.brand.faviconUrl ? { icon: theme.brand.faviconUrl } : {}), apple: "/brand/apple-icon.png" },
     openGraph: { type: "website", siteName: theme.brand.name, locale: "en_GH" },
   };
 }
