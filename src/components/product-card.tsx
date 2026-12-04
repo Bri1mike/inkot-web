@@ -22,7 +22,7 @@ export function ProductCard({ product, available, priority }: { product: Product
         )}
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
           {hasVideo && <span className="badge gap-1 bg-white/90 text-ink"><Play className="size-3 fill-current" /> Video</span>}
-          {product.compare_at_pesewas && product.compare_at_pesewas > minPrice && <span className="badge bg-flame text-white">Sale</span>}
+          {product.compare_at_pesewas && product.compare_at_pesewas > minPrice && <span className="badge bg-spark text-ink">Sale</span>}
           {soldOut && <span className="badge bg-ink text-white">Sold out</span>}
         </div>
       </div>

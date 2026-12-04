@@ -8,11 +8,12 @@
       "faviconUrl": "/brand/favicon.svg"
     },
     "colors": {
-      "primary": "#0B0B0B",
-      "accent": "#FF6A00",
-      "soft": "#F4F4F4",
+      "primary": "#0B1F2A",
+      "accent": "#0A5C8A",
+      "highlight": "#FF6A00",
+      "soft": "#F5F1EA",
       "background": "#FFFFFF",
-      "text": "#0B0B0B"
+      "text": "#0B1F2A"
     },
     "typography": {
       "headingFont": "archivo",

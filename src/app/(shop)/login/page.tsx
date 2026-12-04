@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="container-x max-w-md py-16">
       <h1 className="h-display text-4xl">Sign in</h1>
       <p className="mt-2 text-muted">Track orders, save your details and check out faster.</p>
-      {error && <p className="mt-4 rounded-xl bg-flame/10 p-3 text-sm text-flame-dark">That sign-in link has expired. Please request a new one.</p>}
+      {error && <p className="mt-4 rounded-xl bg-danger/10 p-3 text-sm text-danger">That sign-in link has expired. Please request a new one.</p>}
       <LoginForm next={safeNext} />
     </div>
   );

@@ -36,7 +36,7 @@ function sanitizeTheme(input: Theme): Theme {
       faviconUrl: safeUrl(t.brand.faviconUrl),
     },
     colors: {
-      primary: hex(t.colors.primary, d.colors.primary), accent: hex(t.colors.accent, d.colors.accent),
+      primary: hex(t.colors.primary, d.colors.primary), accent: hex(t.colors.accent, d.colors.accent), highlight: hex(t.colors.highlight, d.colors.highlight),
       soft: hex(t.colors.soft, d.colors.soft), background: hex(t.colors.background, d.colors.background), text: hex(t.colors.text, d.colors.text),
     },
     typography: {

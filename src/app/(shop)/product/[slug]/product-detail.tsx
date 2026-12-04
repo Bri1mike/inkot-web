@@ -102,7 +102,7 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
           {product.compare_at_pesewas && product.compare_at_pesewas > price && (
             <>
               <span className="text-muted line-through">{formatGHS(product.compare_at_pesewas)}</span>
-              <span className="badge bg-flame/10 text-flame">Save {Math.round((1 - price / product.compare_at_pesewas) * 100)}%</span>
+              <span className="badge bg-spark/15 text-spark-ink">Save {Math.round((1 - price / product.compare_at_pesewas) * 100)}%</span>
             </>
           )}
         </div>

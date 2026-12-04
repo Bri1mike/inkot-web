@@ -23,7 +23,7 @@ export function TrackForm({ number = "", error, back = "/track", compact = false
         <label className={lbl} htmlFor="trk-contact">Phone number or email {requireContact ? "" : <span className={dark ? "font-normal text-white/50" : "font-normal text-muted"}>(to see full details)</span>}</label>
         <input id="trk-contact" name="contact" required={requireContact} placeholder="024 123 4567" className="input text-ink" />
       </div>
-      {error && ERRORS[error] && <p className={`rounded-lg p-3 text-sm ${dark ? "bg-white/10 text-white" : "bg-flame/10 text-flame"}`}>{ERRORS[error]}</p>}
+      {error && ERRORS[error] && <p className={`rounded-lg p-3 text-sm ${dark ? "bg-white/10 text-white" : "bg-danger/10 text-danger"}`}>{ERRORS[error]}</p>}
       <button className={compact ? "btn-accent w-full" : "btn-primary w-full"}><Search className="size-4" />{requireContact ? "Show my order details" : "Track order"}</button>
     </form>
   );

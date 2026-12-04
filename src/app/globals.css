@@ -6,6 +6,10 @@
   --color-ink-soft: #1c1c1c;
   --color-flame: #ff6a00;
   --color-flame-dark: #e05d00;
+  --color-flame-light: #ffb580;
+  --color-spark: #ff6a00;
+  --color-spark-ink: #993f00;
+  --color-danger: #b42318;
   --color-paper: #f4f4f4;
   --color-navy: #1e3a8a;
   --color-olive: #556b2f;
@@ -53,10 +57,15 @@
 
 /* The admin keeps its own fixed look whatever the storefront theme is. */
 .admin-shell {
-  --color-ink: #0b0b0b; --color-ink-soft: #1c1c1c; --color-flame: #ff6a00; --color-flame-dark: #e05d00; --color-paper: #f4f4f4;
+  --color-ink: #0b0b0b; --color-ink-soft: #1c1c1c; --color-flame: #ff6a00; --color-flame-dark: #e05d00; --color-spark: #ff6a00; --color-spark-ink: #993f00; --color-paper: #f4f4f4;
   --site-bg: #f4f4f4; --site-text: #0b0b0b;
   --font-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif; --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --btn-radius: 9999px; --card-radius: 1rem; --heading-weight: 800; --heading-transform: none; --heading-tracking: -0.025em;
   --text-3xl: 1.875rem; --text-4xl: 2.25rem; --text-5xl: 3rem;
   font-family: var(--font-sans); color: var(--site-text);
 }
+
+/* Keep accent text readable on dark sections and on accent-coloured sections. */
+.storefront .text-white .text-flame, .storefront .bg-ink .text-flame { color: var(--color-spark); }
+.storefront .text-white .eyebrow { color: var(--color-flame-light); }
+.storefront .bg-flame .text-ink { color: color-mix(in srgb, var(--color-spark) 35%, #fff); }

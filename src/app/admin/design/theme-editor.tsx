@@ -18,13 +18,14 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 const PALETTES: { name: string; colors: Theme["colors"] }[] = [
-  { name: "KOTARE", colors: { primary: "#0B0B0B", accent: "#FF6A00", soft: "#F4F4F4", background: "#FFFFFF", text: "#0B0B0B" } },
-  { name: "Kente gold", colors: { primary: "#1A1A1A", accent: "#D9A400", soft: "#F7F3E8", background: "#FFFFFF", text: "#1A1A1A" } },
-  { name: "Forest", colors: { primary: "#14301F", accent: "#D97B29", soft: "#EEF2EC", background: "#FFFFFF", text: "#14301F" } },
-  { name: "Navy & coral", colors: { primary: "#14213D", accent: "#FF6B5B", soft: "#EEF1F6", background: "#FFFFFF", text: "#14213D" } },
-  { name: "Royal", colors: { primary: "#24135F", accent: "#F2B807", soft: "#F1EEF9", background: "#FFFFFF", text: "#1D1240" } },
-  { name: "Sand", colors: { primary: "#3B2F2A", accent: "#C46A3A", soft: "#F3EDE6", background: "#FFFCF8", text: "#3B2F2A" } },
-  { name: "Mono", colors: { primary: "#111111", accent: "#111111", soft: "#F2F2F2", background: "#FFFFFF", text: "#111111" } },
+  { name: "KOTARE Kingfisher", colors: { primary: "#0B1F2A", accent: "#0A5C8A", highlight: "#FF6A00", soft: "#F5F1EA", background: "#FFFFFF", text: "#0B1F2A" } },
+  { name: "Black & orange", colors: { primary: "#0B0B0B", accent: "#FF6A00", highlight: "#FF6A00", soft: "#F4F4F4", background: "#FFFFFF", text: "#0B0B0B" } },
+  { name: "Kente gold", colors: { primary: "#1A1A1A", accent: "#D9A400", highlight: "#D9A400", soft: "#F7F3E8", background: "#FFFFFF", text: "#1A1A1A" } },
+  { name: "Forest", colors: { primary: "#14301F", accent: "#D97B29", highlight: "#D97B29", soft: "#EEF2EC", background: "#FFFFFF", text: "#14301F" } },
+  { name: "Navy & coral", colors: { primary: "#14213D", accent: "#FF6B5B", highlight: "#FF6B5B", soft: "#EEF1F6", background: "#FFFFFF", text: "#14213D" } },
+  { name: "Royal", colors: { primary: "#24135F", accent: "#F2B807", highlight: "#F2B807", soft: "#F1EEF9", background: "#FFFFFF", text: "#1D1240" } },
+  { name: "Sand", colors: { primary: "#3B2F2A", accent: "#C46A3A", highlight: "#C46A3A", soft: "#F3EDE6", background: "#FFFCF8", text: "#3B2F2A" } },
+  { name: "Mono", colors: { primary: "#111111", accent: "#111111", highlight: "#111111", soft: "#F2F2F2", background: "#FFFFFF", text: "#111111" } },
 ];
 
 const PAIRINGS: { name: string; heading: FontKey; body: FontKey }[] = [
@@ -105,14 +106,15 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
                     <button key={p.name} type="button" onClick={() => set("colors", p.colors)}
                       className={cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium hover:border-ink",
                         JSON.stringify(p.colors) === JSON.stringify(t.colors) ? "border-ink" : "border-line")}>
-                      <span className="flex"><span className="size-3.5 rounded-full" style={{ background: p.colors.primary }} /><span className="-ml-1 size-3.5 rounded-full ring-2 ring-white" style={{ background: p.colors.accent }} /></span>
+                      <span className="flex"><span className="size-3.5 rounded-full" style={{ background: p.colors.primary }} /><span className="-ml-1 size-3.5 rounded-full ring-2 ring-white" style={{ background: p.colors.accent }} /><span className="-ml-1 size-3.5 rounded-full ring-2 ring-white" style={{ background: p.colors.highlight }} /></span>
                       {p.name}
                     </button>
                   ))}
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <ColorInput label="Primary" help="Header bar, dark sections, main buttons" value={t.colors.primary} onChange={(v) => patch("colors", { primary: v })} />
-                  <ColorInput label="Accent" help="Highlights, sale buttons, links" value={t.colors.accent} onChange={(v) => patch("colors", { accent: v })} />
+                  <ColorInput label="Accent" help="Links, highlighted words, second buttons, order progress" value={t.colors.accent} onChange={(v) => patch("colors", { accent: v })} />
+                  <ColorInput label="Highlight" help="Small eye-catchers only: Sale badges, cart count, Save % tags" value={t.colors.highlight} onChange={(v) => patch("colors", { highlight: v })} />
                   <ColorInput label="Soft background" help="Light panels and cards" value={t.colors.soft} onChange={(v) => patch("colors", { soft: v })} />
                   <ColorInput label="Page background" value={t.colors.background} onChange={(v) => patch("colors", { background: v })} />
                   <ColorInput label="Text" value={t.colors.text} onChange={(v) => patch("colors", { text: v })} />

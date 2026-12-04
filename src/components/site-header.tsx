@@ -44,7 +44,7 @@ export function SiteHeader({ nav, brand, announcement }: {
             <Link key={item.href} href={item.href}
               className="flex items-center gap-1.5 text-sm font-medium text-ink/80 transition hover:text-ink">
               {item.label}
-              {item.badge && <span className="badge bg-flame/10 text-[10px] text-flame">{item.badge}</span>}
+              {item.badge && <span className="badge bg-spark/15 text-[10px] text-spark-ink">{item.badge}</span>}
             </Link>
           ))}
         </nav>
@@ -55,7 +55,7 @@ export function SiteHeader({ nav, brand, announcement }: {
           <button className="relative p-2" onClick={open} aria-label={`Cart, ${count} items`}>
             <ShoppingBag className="size-5" />
             {ready && count > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-flame text-[10px] font-bold text-white">
+              <span className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-spark text-[10px] font-bold text-ink">
                 {count}
               </span>
             )}

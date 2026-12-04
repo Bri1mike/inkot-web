@@ -217,7 +217,7 @@ export function CheckoutForm({ zones, pickupPoints, settings, prefill }: {
             <span>{deliveryFee === 0 ? "Free" : formatGHS(deliveryFee)}</span></div>
           <div className="flex justify-between border-t border-line pt-3 text-base font-bold"><span>Total</span><span>{formatGHS(total)}</span></div>
         </div>
-        {error && <p className="rounded-xl bg-flame/10 p-3 text-sm text-flame-dark" role="alert">{error}</p>}
+        {error && <p className="rounded-xl bg-danger/10 p-3 text-sm text-danger" role="alert">{error}</p>}
         <button type="submit" disabled={submitting || (method === "delivery" ? !zoneId : !pickupId)} className="btn-accent w-full py-4 text-base">
           {submitting
             ? <><Loader2 className="size-5 animate-spin" /> {pay === "cod" ? "Placing order…" : "Connecting to Paystack…"}</>

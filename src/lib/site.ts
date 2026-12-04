@@ -70,6 +70,7 @@ export function themeCss(t: Theme): string {
   return `:root{
 --color-ink:${hexOk(c.primary, d.primary)};--color-ink-soft:color-mix(in srgb,${hexOk(c.primary, d.primary)} 85%,#fff);
 --color-flame:${hexOk(c.accent, d.accent)};--color-flame-dark:color-mix(in srgb,${hexOk(c.accent, d.accent)} 85%,#000);
+--color-flame-light:color-mix(in oklch,${hexOk(c.accent, d.accent)} 55%,#fff);--color-spark:${hexOk(c.highlight, d.highlight)};--color-spark-ink:color-mix(in srgb,${hexOk(c.highlight, d.highlight)} 60%,#000);
 --color-paper:${hexOk(c.soft, d.soft)};--site-bg:${hexOk(c.background, d.background)};--site-text:${hexOk(c.text, d.text)};
 --font-display:${heading.family},ui-sans-serif,system-ui,sans-serif;--font-sans:${body.family},ui-sans-serif,system-ui,sans-serif;
 --btn-radius:${btnRadius};--card-radius:${cardRadius};--heading-weight:${Number(t.typography.headingWeight) || 800};
