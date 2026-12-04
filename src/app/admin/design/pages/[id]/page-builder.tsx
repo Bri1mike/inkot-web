@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Clock, Columns3, Copy, ExternalLink, Eye, EyeOff, GalleryHorizontal, Grid3x3, GripVertical,
+  ArrowDown, ArrowLeft, ArrowUp, Clock, Columns2, Columns3, Copy, ExternalLink, Eye, EyeOff, GalleryHorizontal, Grid3x3, GripVertical,
   HelpCircle, Image as ImageIcon, Images, Layers, LayoutTemplate, Loader2, Mail, Megaphone, Monitor, PanelsTopLeft, Plus, Quote, Redo2,
   Search, Settings2, Smartphone, Sparkles, Star, Tablet, Timer, Trash2, Truck, Type, Undo2, Video, X,
   type LucideIcon,
@@ -23,7 +23,7 @@ type Device = "desktop" | "tablet" | "mobile";
 const ICONS: Record<string, LucideIcon> = {
   "layout-template": LayoutTemplate, sparkles: Sparkles, grid: Grid3x3, layers: Layers, "image-text": PanelsTopLeft, megaphone: Megaphone,
   type: Type, video: Video, quote: Quote, help: HelpCircle, spacer: ArrowDown, carousel: GalleryHorizontal, tabs: PanelsTopLeft,
-  star: Star, gallery: Images, columns: Columns3, timer: Timer, mail: Mail, logos: ImageIcon, truck: Truck,
+  star: Star, gallery: Images, columns: Columns3, timer: Timer, mail: Mail, logos: ImageIcon, truck: Truck, split: Columns2,
 };
 const DEVICE_W: Record<Device, string> = { desktop: "100%", tablet: "820px", mobile: "390px" };
 
@@ -54,7 +54,7 @@ export function PageBuilder({ page, initialSections, hasDraft, collections, cate
   const [isLive, setIsLive] = useState(page.status === "published");
   const [widgetQuery, setWidgetQuery] = useState("");
   const [dragging, setDragging] = useState(false);
-  const isHome = page.kind === "home";
+  const isHome = page.kind === "home" || page.kind === "department";
 
   // Two iframes: the next version loads hidden, then swaps in — no white flash on each change.
   const [frames, setFrames] = useState<{ a: number; b: number; active: "a" | "b" }>({ a: 1, b: 0, active: "a" });
@@ -211,7 +211,7 @@ export function PageBuilder({ page, initialSections, hasDraft, collections, cate
     history.current = { past: [], future: [], lastPush: 0 };
   }
 
-  const publicUrl = isHome ? "/" : `/pages/${meta.slug}`;
+  const publicUrl = page.kind === "home" ? "/" : page.kind === "department" ? `/${meta.slug}` : `/pages/${meta.slug}`;
   const widgets = useMemo(() => SECTION_DEFS.filter((d) => !widgetQuery || `${d.label} ${d.description}`.toLowerCase().includes(widgetQuery.toLowerCase())), [widgetQuery]);
   const h = history.current;
 

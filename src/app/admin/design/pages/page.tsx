@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Home, Megaphone, FileText } from "lucide-react";
+import { ExternalLink, Home, Megaphone, FileText, Users } from "lucide-react";
 import { requireStaff } from "@/lib/admin";
 import { NewPageButton, PageRowActions } from "./page-actions";
 
 export const metadata: Metadata = { title: "Pages" };
 export const dynamic = "force-dynamic";
 
-const KIND = { home: { label: "Home page", icon: Home }, page: { label: "Page", icon: FileText }, landing: { label: "Landing page", icon: Megaphone } } as const;
+const KIND = { home: { label: "Home page", icon: Home }, department: { label: "Department", icon: Users }, page: { label: "Page", icon: FileText }, landing: { label: "Landing page", icon: Megaphone } } as const;
 
 export default async function DesignPagesList() {
   const { sb } = await requireStaff({ perm: "design" });
   const { data } = await sb.from("pages").select("id, slug, title, kind, status, updated_at, published_at, page_drafts(updated_at)").order("kind").order("title");
-  const pages = (data ?? []).sort((a, b) => (a.kind === "home" ? -1 : b.kind === "home" ? 1 : 0));
+  const order = (k: string) => (k === "home" ? 0 : k === "department" ? 1 : 2);
+  const pages = (data ?? []).sort((a, b) => order(a.kind) - order(b.kind));
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -27,7 +28,7 @@ export default async function DesignPagesList() {
           <tbody className="divide-y divide-line">
             {pages.map((p) => {
               const k = KIND[p.kind as keyof typeof KIND] ?? KIND.page;
-              const url = p.kind === "home" ? "/" : `/pages/${p.slug}`;
+              const url = p.kind === "home" ? "/" : p.kind === "department" ? `/${p.slug}` : `/pages/${p.slug}`;
               const draft = Array.isArray(p.page_drafts) ? p.page_drafts.length > 0 : Boolean(p.page_drafts);
               return (
                 <tr key={p.id} className="hover:bg-paper/40">
@@ -41,7 +42,7 @@ export default async function DesignPagesList() {
                     {draft && <span className="badge ml-1 bg-flame/10 text-flame">Unpublished changes</span>}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <PageRowActions id={p.id} isHome={p.kind === "home"} title={p.title} />
+                    <PageRowActions id={p.id} isHome={p.kind === "home" || p.kind === "department"} title={p.title} />
                   </td>
                 </tr>
               );

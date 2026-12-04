@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTheme } from "@/lib/site";
+import { getDept } from "@/lib/department-server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAvailability, getProductBySlug, getProducts, getRecommendations, getVariantAvailability } from "@/lib/catalog";
@@ -29,11 +30,11 @@ export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
-  const theme = await getTheme();
+  const [theme, dept] = await Promise.all([getTheme(), getDept()]);
   const [availability, related, recs] = await Promise.all([
     getAvailability(product.id),
-    product.category_id ? getProducts({ category: product.categories?.slug, limit: 5 }) : Promise.resolve([]),
-    getRecommendations([product.id], 4),
+    product.category_id ? getProducts({ category: product.categories?.slug, limit: 5, dept }) : Promise.resolve([]),
+    getRecommendations([product.id], 4, dept),
   ]);
   const recAvailability = await getVariantAvailability(recs.map((r) => r.id));
   const completeTheLook = recs.map((r) => toUpsellItem(r, recAvailability)).filter((i) => i.variants.some((v) => v.available > 0));

@@ -27,7 +27,7 @@ All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Pric
 
 ### 1. Create the Supabase project
 1. Create a project at [supabase.com](https://supabase.com). Pick a region close to Ghana, such as `eu-west` (London/Frankfurt).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0010`), then `seed.sql` and `seed_demo_media.sql` for demo data.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0011`), then `seed.sql` and `seed_demo_media.sql` for demo data.
 3. *(Optional)* Run `supabase/seed.sql` to load 5 demo products with stock. You can archive them later.
 4. Go to **Authentication → URL Configuration**:
    - Site URL: your domain (e.g. `https://inkot.com.gh`)
@@ -167,3 +167,9 @@ Every scan that changes stock or an order is recorded with the staff member and 
 - **Builder** (Website design → Pages → Edit): full-screen, Elementor-style. Drag widgets from the panel onto the page (a line shows where they will land), drag sections on the page or in the Navigator to reorder, click any section to edit it (Content / Style / Advanced), undo/redo (Ctrl+Z / Ctrl+Shift+Z), preview at desktop, tablet and phone widths. 20 widgets including product carousel, collection showcase tabs, featured product, gallery, columns, countdown, newsletter signup, logo strip and order tracking. Style options per section: colours, spacing, entrance animation, hide on phone/desktop, anchor links.
 - **Subscribers** (Website design → Subscribers): sign-ups from newsletter sections, with CSV download.
 - **Order tracking**: `/track` (order number, optional phone/email) and `/track/INK-…`. Shows a timeline (placed → confirmed → preparing → packed → on the way → delivered, or ready for collection → collected), delivery estimate from the zone, courier, amount due on delivery and auto-refreshes. Personal details and items only after the customer confirms their phone or email (remembered for 60 days on that device). The QR on parcel stickers opens this page; staff scanning it in the scanner still opens the order.
+
+## Women / Men departments
+
+- The home page opens with a **Women | Men chooser** (a page-builder section, editable like any other). Choosing one opens **/women** or **/men** — department landing pages built in Website design → Pages.
+- From then on the shop, collections, search, product suggestions and every product section show only that department plus unisex pieces. The header shows **Women | Men** tabs to switch; going back to the home page clears the choice. The choice is kept in a browser cookie (`inkot_dept`, 30 days).
+- Set each product's department in the product editor (Women, Men or Both) and each collection's (Women & Men, Women only, Men only) on the Collections page.

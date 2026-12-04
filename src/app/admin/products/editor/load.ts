@@ -21,7 +21,7 @@ export async function loadEditor(productId: string | null) {
     const seq = String((catalog.length + 1)).padStart(3, "0");
     const initial: EditorState = {
       id: randomUUID(), isNew: true, name: "", description: "", status: "draft", category_id: "", collection_id: "",
-      tags: [], stock_class: "ready_to_wear", is_featured: false, price: "", compare_at: "", fabric: "", fit_notes: "",
+      tags: [], stock_class: "ready_to_wear", is_featured: false, gender: "unisex", price: "", compare_at: "", fabric: "", fit_notes: "",
       stretch: "", thickness: "", transparency: "", care: "", model_info: "", slug: "", media: [], colors: [], sizes: [],
       skuPrefix: `INK-XX-${seq}`, variants: {}, chartType: "tops", sizeChart: {}, related: [],
     };
@@ -66,7 +66,7 @@ export async function loadEditor(productId: string | null) {
   const related = (rel ?? []).map((r) => catalog.find((c) => c.id === r.related_id)).filter((r): r is RelatedItem => Boolean(r));
   const initial: EditorState = {
     id: p.id, isNew: false, name: p.name, description: p.description ?? "", status: p.status, category_id: p.category_id ?? "",
-    collection_id: p.collection_id ?? "", tags: p.tags ?? [], stock_class: p.stock_class, is_featured: p.is_featured,
+    collection_id: p.collection_id ?? "", tags: p.tags ?? [], stock_class: p.stock_class, is_featured: p.is_featured, gender: p.gender ?? "unisex",
     price: toCedis(p.price_pesewas), compare_at: p.compare_at_pesewas ? toCedis(p.compare_at_pesewas) : "",
     fabric: p.fabric ?? "", fit_notes: p.fit_notes ?? "", stretch: p.stretch ?? "", thickness: p.thickness ?? "",
     transparency: p.transparency ?? "", care: p.care ?? "", model_info: p.model_info ?? "", slug: p.slug,

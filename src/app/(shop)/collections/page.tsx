@@ -3,15 +3,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { getCollections } from "@/lib/catalog";
+import { getDept } from "@/lib/department-server";
+import { DEPT_LABEL } from "@/lib/department";
 
 export const metadata: Metadata = { title: "Collections" };
-export const revalidate = 300;
 
 export default async function CollectionsPage() {
-  const collections = await getCollections();
+  const dept = await getDept();
+  const collections = await getCollections(dept);
   return (
     <div className="container-x py-10">
-      <h1 className="h-display mb-8 text-4xl">Collections</h1>
+      <h1 className="h-display mb-8 text-4xl">{dept ? DEPT_LABEL[dept] + " · Collections" : "Collections"}</h1>
       <div className="grid gap-4 sm:grid-cols-2">
         {collections.map((c) => (
           <Link key={c.id} href={`/shop?collection=${c.slug}`}

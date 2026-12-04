@@ -323,6 +323,21 @@ export const SECTION_DEFS: SectionDef[] = [
     defaults: { heading: "Track your order", text: "Enter your order number and the phone or email you used.", background: "primary" },
     fields: [{ key: "heading", label: "Heading", type: "text" }, { key: "text", label: "Text", type: "textarea" }, BG],
   },
+  {
+    type: "departments", group: "Layout", icon: "split", label: "Women | Men chooser", description: "Two big panels that send shoppers to the Women or Men section",
+    defaults: { heading: "", height: "large", womenLabel: "Women", womenText: "Shop the women's edit", womenImage: "", menLabel: "Men", menText: "Shop the men's edit", menImage: "", overlay: 35 },
+    fields: [
+      { key: "heading", label: "Heading above (optional)", type: "text" },
+      { key: "height", label: "Height", type: "select", options: [{ value: "medium", label: "Medium" }, { value: "large", label: "Large" }, { value: "full", label: "Full screen" }] },
+      { key: "womenLabel", label: "Women — title", type: "text" },
+      { key: "womenText", label: "Women — text", type: "text" },
+      { key: "womenImage", label: "Women — image", type: "image", recommended: "1200 × 1500 px (4:5) portrait" },
+      { key: "menLabel", label: "Men — title", type: "text" },
+      { key: "menText", label: "Men — text", type: "text" },
+      { key: "menImage", label: "Men — image", type: "image", recommended: "1200 × 1500 px (4:5) portrait" },
+      { key: "overlay", label: "Darken images", type: "range", min: 0, max: 80, step: 5, unit: "%" },
+    ],
+  },
 ];
 
 export const SECTION_BY_TYPE = Object.fromEntries(SECTION_DEFS.map((d) => [d.type, d])) as Record<SectionType, SectionDef>;

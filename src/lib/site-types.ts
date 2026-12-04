@@ -46,7 +46,7 @@ export type SectionType =
   | "hero" | "features" | "product_grid" | "collections" | "image_text" | "banner"
   | "rich_text" | "video" | "testimonials" | "faq" | "spacer"
   | "product_carousel" | "collection_tabs" | "featured_product" | "gallery" | "columns"
-  | "countdown" | "newsletter" | "logos" | "order_tracking";
+  | "countdown" | "newsletter" | "logos" | "order_tracking" | "departments";
 
 export interface Section {
   id: string;
@@ -59,7 +59,7 @@ export interface SitePage {
   id: string;
   slug: string;
   title: string;
-  kind: "home" | "page" | "landing";
+  kind: "home" | "page" | "landing" | "department";
   status: "draft" | "published";
   sections: Section[];
   seo_title: string | null;

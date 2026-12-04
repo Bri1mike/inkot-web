@@ -1,33 +1,129 @@
 {
   "theme": {
-    "brand": { "name": "INKOT", "logoUrl": null, "logoHeight": 28, "faviconUrl": null },
-    "colors": { "primary": "#0B0B0B", "accent": "#FF6A00", "soft": "#F4F4F4", "background": "#FFFFFF", "text": "#0B0B0B" },
-    "typography": { "headingFont": "archivo", "bodyFont": "inter", "baseSize": 16, "headingWeight": 800, "headingUppercase": false, "headingScale": 1, "letterSpacing": "tight" },
-    "buttons": { "shape": "pill", "style": "solid" },
+    "brand": {
+      "name": "INKOT",
+      "logoUrl": null,
+      "logoHeight": 28,
+      "faviconUrl": null
+    },
+    "colors": {
+      "primary": "#0B0B0B",
+      "accent": "#FF6A00",
+      "soft": "#F4F4F4",
+      "background": "#FFFFFF",
+      "text": "#0B0B0B"
+    },
+    "typography": {
+      "headingFont": "archivo",
+      "bodyFont": "inter",
+      "baseSize": 16,
+      "headingWeight": 800,
+      "headingUppercase": false,
+      "headingScale": 1,
+      "letterSpacing": "tight"
+    },
+    "buttons": {
+      "shape": "pill",
+      "style": "solid"
+    },
     "corners": "rounded",
-    "announcement": { "enabled": true, "text": "Nationwide delivery across Ghana · Pay with MoMo or card", "href": "" },
+    "announcement": {
+      "enabled": true,
+      "text": "Nationwide delivery across Ghana · Pay with MoMo or card",
+      "href": ""
+    },
     "nav": [
-      { "label": "New in", "href": "/shop?sort=new" },
-      { "label": "Shop", "href": "/shop" },
-      { "label": "Collections", "href": "/collections" },
-      { "label": "INKOT Create", "href": "/create", "badge": "Soon" }
+      {
+        "label": "New in",
+        "href": "/shop?sort=new"
+      },
+      {
+        "label": "Shop",
+        "href": "/shop"
+      },
+      {
+        "label": "Collections",
+        "href": "/collections"
+      },
+      {
+        "label": "INKOT Create",
+        "href": "/create",
+        "badge": "Soon"
+      }
     ],
     "footer": {
       "tagline": "Style Within Reach. Affordable, contemporary fashion — seen on video, delivered across Ghana.",
       "columns": [
-        { "title": "Shop", "links": [
-          { "label": "New arrivals", "href": "/shop?sort=new" }, { "label": "All products", "href": "/shop" },
-          { "label": "Collections", "href": "/collections" }, { "label": "INKOT Create", "href": "/create" } ] },
-        { "title": "Help", "links": [
-          { "label": "Track your order", "href": "/track" }, { "label": "Size guide", "href": "/help/size-guide" },
-          { "label": "Delivery", "href": "/help/delivery" }, { "label": "Returns & refunds", "href": "/help/returns" } ] },
-        { "title": "Company", "links": [
-          { "label": "About INKOT", "href": "/help/about" }, { "label": "Terms", "href": "/help/terms" },
-          { "label": "Privacy", "href": "/help/privacy" } ] }
+        {
+          "title": "Shop",
+          "links": [
+            {
+              "label": "New arrivals",
+              "href": "/shop?sort=new"
+            },
+            {
+              "label": "All products",
+              "href": "/shop"
+            },
+            {
+              "label": "Collections",
+              "href": "/collections"
+            },
+            {
+              "label": "INKOT Create",
+              "href": "/create"
+            }
+          ]
+        },
+        {
+          "title": "Help",
+          "links": [
+            {
+              "label": "Track your order",
+              "href": "/track"
+            },
+            {
+              "label": "Size guide",
+              "href": "/help/size-guide"
+            },
+            {
+              "label": "Delivery",
+              "href": "/help/delivery"
+            },
+            {
+              "label": "Returns & refunds",
+              "href": "/help/returns"
+            }
+          ]
+        },
+        {
+          "title": "Company",
+          "links": [
+            {
+              "label": "About INKOT",
+              "href": "/help/about"
+            },
+            {
+              "label": "Terms",
+              "href": "/help/terms"
+            },
+            {
+              "label": "Privacy",
+              "href": "/help/privacy"
+            }
+          ]
+        }
       ],
       "bottomText": "Secure payments by Paystack · Mobile Money · Visa · Mastercard"
     },
-    "social": { "instagram": "", "tiktok": "", "facebook": "", "x": "", "youtube": "", "whatsapp": "" },
+    "social": {
+      "instagram": "",
+      "tiktok": "",
+      "facebook": "",
+      "x": "",
+      "youtube": "",
+      "whatsapp": ""
+    },
     "text": {
       "addToBag": "Add to bag",
       "deliveryLine": "Delivery across Ghana, usually 1–5 days",
@@ -47,26 +143,113 @@
     }
   },
   "homeSections": [
-    { "id": "hero-1", "type": "hero", "enabled": true, "settings": {
-      "eyebrow": "New season · Made for Ghana",
-      "heading": "Style within *reach.*",
-      "subheading": "Contemporary fashion at honest prices. Watch every piece on video, check the real measurements, pay with MoMo and get it delivered anywhere in Ghana.",
-      "primaryLabel": "Shop the collection", "primaryHref": "/shop",
-      "secondaryLabel": "Create your own", "secondaryHref": "/create",
-      "media": "products", "imageUrl": "", "mobileImageUrl": "", "videoUrl": "", "posterUrl": "",
-      "overlay": 45, "height": "large", "align": "left", "tone": "dark", "background": "primary" } },
-    { "id": "features-1", "type": "features", "enabled": true, "settings": {
-      "items": [
-        { "icon": "wallet", "title": "Affordable", "text": "Quality pieces priced for everyday life." },
-        { "icon": "eye", "title": "See it on video", "text": "Real videos of the actual garment, not edited catalogue shots." },
-        { "icon": "ruler", "title": "Real measurements", "text": "Garment sizes, fabric weight and what the model wears." },
-        { "icon": "truck", "title": "Delivered nationwide", "text": "Accra to Tamale, tracked to your door." } ] } },
-    { "id": "products-1", "type": "product_grid", "enabled": true, "settings": {
-      "eyebrow": "Trending now", "heading": "Picked for this week", "source": "featured", "collection": "", "category": "", "limit": 8, "columns": 4, "showViewAll": true } },
-    { "id": "collections-1", "type": "collections", "enabled": true, "settings": { "heading": "Shop by collection", "limit": 6 } },
-    { "id": "create-1", "type": "image_text", "enabled": true, "settings": {
-      "eyebrow": "INKOT Create · Coming soon", "heading": "Your imagination. Your style.",
-      "text": "Describe a design in your own words, preview it on a tee, and we print and deliver it. No design skills needed.",
-      "buttonLabel": "Join the waitlist", "buttonHref": "/create", "imageUrl": "/demo/oversized-black-back.jpg", "imageSide": "right", "background": "soft" } }
+    {
+      "id": "departments-1",
+      "type": "departments",
+      "enabled": true,
+      "settings": {
+        "heading": "",
+        "height": "large",
+        "womenLabel": "Women",
+        "womenText": "Shop the women's edit",
+        "womenImage": "/demo/collection-select.jpg",
+        "menLabel": "Men",
+        "menText": "Shop the men's edit",
+        "menImage": "/demo/collection-urban.jpg",
+        "overlay": 35
+      }
+    },
+    {
+      "id": "hero-1",
+      "type": "hero",
+      "enabled": true,
+      "settings": {
+        "eyebrow": "New season · Made for Ghana",
+        "heading": "Style within *reach.*",
+        "subheading": "Contemporary fashion at honest prices. Watch every piece on video, check the real measurements, pay with MoMo and get it delivered anywhere in Ghana.",
+        "primaryLabel": "Shop the collection",
+        "primaryHref": "/shop",
+        "secondaryLabel": "Create your own",
+        "secondaryHref": "/create",
+        "media": "products",
+        "imageUrl": "",
+        "mobileImageUrl": "",
+        "videoUrl": "",
+        "posterUrl": "",
+        "overlay": 45,
+        "height": "large",
+        "align": "left",
+        "tone": "dark",
+        "background": "primary"
+      }
+    },
+    {
+      "id": "features-1",
+      "type": "features",
+      "enabled": true,
+      "settings": {
+        "items": [
+          {
+            "icon": "wallet",
+            "title": "Affordable",
+            "text": "Quality pieces priced for everyday life."
+          },
+          {
+            "icon": "eye",
+            "title": "See it on video",
+            "text": "Real videos of the actual garment, not edited catalogue shots."
+          },
+          {
+            "icon": "ruler",
+            "title": "Real measurements",
+            "text": "Garment sizes, fabric weight and what the model wears."
+          },
+          {
+            "icon": "truck",
+            "title": "Delivered nationwide",
+            "text": "Accra to Tamale, tracked to your door."
+          }
+        ]
+      }
+    },
+    {
+      "id": "products-1",
+      "type": "product_grid",
+      "enabled": true,
+      "settings": {
+        "eyebrow": "Trending now",
+        "heading": "Picked for this week",
+        "source": "featured",
+        "collection": "",
+        "category": "",
+        "limit": 8,
+        "columns": 4,
+        "showViewAll": true
+      }
+    },
+    {
+      "id": "collections-1",
+      "type": "collections",
+      "enabled": true,
+      "settings": {
+        "heading": "Shop by collection",
+        "limit": 6
+      }
+    },
+    {
+      "id": "create-1",
+      "type": "image_text",
+      "enabled": true,
+      "settings": {
+        "eyebrow": "INKOT Create · Coming soon",
+        "heading": "Your imagination. Your style.",
+        "text": "Describe a design in your own words, preview it on a tee, and we print and deliver it. No design skills needed.",
+        "buttonLabel": "Join the waitlist",
+        "buttonHref": "/create",
+        "imageUrl": "/demo/oversized-black-back.jpg",
+        "imageSide": "right",
+        "background": "soft"
+      }
+    }
   ]
 }

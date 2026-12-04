@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { Logo, type Brand } from "./logo";
+import { DepartmentSwitch } from "./department-switch";
 import type { NavLink } from "@/lib/site-types";
 import { useCart } from "./cart-provider";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ export function SiteHeader({ nav, brand, announcement }: {
             <Menu className="size-5" />
           </button>
           <Link href="/" aria-label={`${brand.name} home`}><Logo brand={brand} /></Link>
+          <DepartmentSwitch className="ml-1 hidden sm:flex" />
         </div>
 
         <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">
@@ -60,6 +62,7 @@ export function SiteHeader({ nav, brand, announcement }: {
           </button>
         </div>
       </div>
+      <div className="flex justify-center border-t border-line py-2 sm:hidden"><DepartmentSwitch /></div>
 
       {searchOpen && (
         <div className="border-t border-line bg-white">
@@ -80,6 +83,7 @@ export function SiteHeader({ nav, brand, announcement }: {
             <Logo brand={brand} />
             <button onClick={() => setMenuOpen(false)} aria-label="Close menu"><X className="size-5" /></button>
           </div>
+          <DepartmentSwitch large className="mb-6 w-fit" />
           <nav className="flex flex-col gap-5">
             {NAV.map((item) => (
               <Link key={item.href} href={item.href} className="font-display text-2xl font-bold">{item.label}</Link>

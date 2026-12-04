@@ -33,6 +33,7 @@ export interface EditorState {
   tags: string[];
   stock_class: "ready_to_wear" | "blank";
   is_featured: boolean;
+  gender: "women" | "men" | "unisex";
   price: string;
   compare_at: string;
   fabric: string;

@@ -4,20 +4,21 @@ import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { getCatalogAvailability, getCategories, getCollections, getProducts, type SortKey } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
+import { getDept } from "@/lib/department-server";
+import { DEPT_LABEL } from "@/lib/department";
 
 export const metadata: Metadata = { title: "Shop" };
-export const revalidate = 60;
 
 type SP = Promise<{ category?: string; collection?: string; q?: string; sort?: string }>;
 
 export default async function ShopPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const sort = (["new", "price-asc", "price-desc"].includes(sp.sort ?? "") ? sp.sort : "new") as SortKey;
-  const theme = await getTheme();
+  const [theme, dept] = await Promise.all([getTheme(), getDept()]);
   const [products, categories, collections, availability] = await Promise.all([
-    getProducts({ category: sp.category, collection: sp.collection, q: sp.q, sort }),
+    getProducts({ category: sp.category, collection: sp.collection, q: sp.q, sort, dept }),
     getCategories(),
-    getCollections(),
+    getCollections(dept),
     getCatalogAvailability(),
   ]);
 
@@ -29,12 +30,14 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
     return s ? `/shop?${s}` : "/shop";
   };
   const activeCollection = collections.find((c) => c.slug === sp.collection);
+  const catName = categories.find((c) => c.slug === sp.category)?.name;
   const title = sp.q ? `Results for “${sp.q}”` : activeCollection?.name
-    ?? categories.find((c) => c.slug === sp.category)?.name ?? theme.text.shopAllTitle;
+    ?? (dept ? `${DEPT_LABEL[dept]}${catName ? ` · ${catName}` : ""}` : catName ?? theme.text.shopAllTitle);
 
   return (
     <div className="container-x py-10">
       <div className="mb-8">
+        {dept && (sp.q || activeCollection) && <p className="eyebrow mb-2">{DEPT_LABEL[dept]}</p>}
         <h1 className="h-display text-4xl">{title}</h1>
         {activeCollection?.description && <p className="mt-2 text-muted">{activeCollection.description}</p>}
       </div>

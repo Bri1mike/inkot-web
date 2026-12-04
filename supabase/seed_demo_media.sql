@@ -30,3 +30,6 @@ insert into public.product_relations (product_id, related_id, sort_order)
 select pa.id, pb.id, r.n from r
 join public.products pa on pa.slug = r.a join public.products pb on pb.slug = r.b
 on conflict do nothing;
+
+-- Departments for the demo range: tees are unisex; polo, oxford shirt and cargos are menswear.
+update public.products set gender = 'men' where slug in ('everyday-pique-polo', 'select-oxford-shirt', 'urban-cargo-trousers');

@@ -202,7 +202,7 @@ await expectError(`delete from audit_log`, [], "append-only", "activity log cann
 console.log("Website designer");
 await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
 const home = await one(`select kind, status, jsonb_array_length(sections) n from pages where slug = 'home'`);
-home.kind === "home" && home.status === "published" && home.n === 5 ? ok("home page seeded with 5 sections") : fail(JSON.stringify(home));
+home.kind === "home" && home.status === "published" && home.n === 6 ? ok("home page seeded with 6 sections (chooser + 5)") : fail(JSON.stringify(home));
 const designer = await one(`insert into auth.users (email) values ('designer@inkot.test') returning id`);
 await db.query(`update profiles set role = 'staff', permissions = '{design}' where id = $1`, [designer.id]);
 await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [designer.id]);
@@ -216,7 +216,7 @@ const dr = await one(`select d.updated_by = $1 mine from page_drafts d join page
 dr?.mine ? ok("drafts are saved separately and stamped with the designer") : fail(JSON.stringify(dr));
 await expectError(`delete from pages where slug = 'home'`, [], "cannot be deleted", "home page cannot be deleted");
 await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
-const pub = await one(`select count(*)::int n from pages where status = 'published'`);
+const pub = await one(`select count(*)::int n from pages where status = 'published' and kind <> 'department'`);
 pub.n === 1 ? ok("new pages start as drafts") : fail("published " + pub.n);
 
 
@@ -299,6 +299,19 @@ await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
   await expectError(`insert into newsletter_subscribers (email) values ('ama@example.com')`, [], "duplicate", "same email can't sign up twice");
   await expectError(`insert into newsletter_subscribers (source) values ('x')`, [], "newsletter_contact", "a sign-up needs an email or phone");
   await expectError(`insert into newsletter_subscribers (phone) values ('12345')`, [], "check", "phone must be a Ghana number");
+}
+{
+  console.log("Departments");
+  const pg = await one(`select count(*)::int n from pages where kind = 'department' and status = 'published' and slug in ('women','men')`);
+  pg.n === 2 ? ok("Women and Men landing pages exist") : fail(`department pages: ${pg.n}`);
+  const home = await one(`select sections->0->>'type' t from pages where kind = 'home'`);
+  home.t === "departments" ? ok("home page opens with the Women | Men chooser") : fail(`home first section: ${home.t}`);
+  await expectError(`delete from pages where slug = 'women'`, [], "cannot be deleted", "department pages can't be deleted");
+  await expectError(`update pages set slug = 'ladies' where slug = 'women'`, [], "keep their address", "department pages keep their address");
+  await expectError(`update products set gender = 'kids' where slug = 'essential-crew-tee'`, [], "check", "product department must be women, men or unisex");
+  const men = await one(`select count(*)::int n from products where gender in ('men','unisex') and status = 'active'`);
+  const women = await one(`select count(*)::int n from products where gender in ('women','unisex') and status = 'active'`);
+  men.n > women.n ? ok(`demo range: ${men.n} for men, ${women.n} for women (unisex in both)`) : fail(JSON.stringify([men, women]));
 }
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll database checks passed");
 process.exit(failures ? 1 : 0);

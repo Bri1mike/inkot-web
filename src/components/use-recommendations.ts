@@ -1,4 +1,5 @@
 "use client";
+import { readDept } from "./department-switch";
 import { useEffect, useState } from "react";
 import type { UpsellItem } from "@/lib/upsell";
 
@@ -8,7 +9,7 @@ export function useRecommendations(productIds: string[], enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    fetch(`/api/recommendations?products=${key}&limit=4`)
+    fetch(`/api/recommendations?products=${key}&limit=4${readDept() ? `&dept=${readDept()}` : ""}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d && !cancelled) setData(d); })
       .catch(() => {});

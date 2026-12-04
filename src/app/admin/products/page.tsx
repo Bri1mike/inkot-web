@@ -15,7 +15,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   const { sb } = await requireStaff({ perm: "catalog" });
   const sp = await searchParams;
   let q = sb.from("products")
-    .select("id, name, slug, status, stock_class, price_pesewas, categories(name), product_media(url, kind, sort_order), product_variants(id)")
+    .select("id, name, slug, status, stock_class, gender, price_pesewas, categories(name), product_media(url, kind, sort_order), product_variants(id)")
     .order("created_at", { ascending: false });
   if (sp.status && sp.status !== "all") q = q.eq("status", sp.status);
   if (sp.q) q = q.ilike("name", `%${sp.q.replace(/[%,]/g, "")}%`);
@@ -58,7 +58,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
                     <Link href={`/admin/products/${p.id}`} className="flex items-center gap-3">
                       <ProductImage src={img?.url} alt={p.name} className="h-14 w-11 shrink-0 rounded-md" sizes="44px" />
                       <span><span className="font-semibold hover:underline">{p.name}</span>
-                        <span className="block text-xs text-muted">{cat?.name ?? "Uncategorised"}{p.stock_class === "blank" && " · Blank (for printing)"}</span></span>
+                        <span className="block text-xs text-muted">{p.gender === "women" ? "Women" : p.gender === "men" ? "Men" : "Women & Men"} · {cat?.name ?? "Uncategorised"}{p.stock_class === "blank" && " · Blank (for printing)"}</span></span>
                     </Link>
                   </td>
                   <td className="p-3"><StatusBadge status={p.status} /></td>

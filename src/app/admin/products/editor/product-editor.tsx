@@ -518,6 +518,14 @@ export function ProductEditor({ initial, categories, collections, catalog, stock
 
           <Card title="Product organisation">
             <div className="space-y-4">
+              <div><Label>Department</Label>
+                <div className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-paper p-0.5 text-sm">
+                  {([["women", "Women"], ["men", "Men"], ["unisex", "Both"]] as const).map(([v, l]) => (
+                    <button key={v} type="button" onClick={() => set("gender", v)}
+                      className={cn("rounded-md py-1.5 font-medium", s.gender === v ? "bg-white shadow-sm" : "text-muted hover:text-ink")}>{l}</button>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-muted">Shown in the {s.gender === "unisex" ? "Women and Men sections" : s.gender === "women" ? "Women section" : "Men section"}.</p></div>
               <div><Label>Category</Label>
                 <select value={s.category_id} onChange={(e) => set("category_id", e.target.value)} className={field}>
                   <option value="">—</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

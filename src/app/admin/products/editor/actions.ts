@@ -47,6 +47,7 @@ export async function saveProductEditor(p: SavePayload): Promise<Result> {
     care: p.care.trim() || null,
     model_info: p.model_info.trim() || null,
     is_featured: p.is_featured,
+    gender: (["women", "men", "unisex"] as const).includes(p.gender) ? p.gender : "unisex",
     tags: p.tags.map((t) => t.trim().toLowerCase()).filter(Boolean),
     published_at: p.status === "active" ? (current?.published_at ?? new Date().toISOString()) : (current?.published_at ?? null),
   };

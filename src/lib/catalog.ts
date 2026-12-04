@@ -1,6 +1,7 @@
 import "server-only";
 import { createPublicClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
+import type { Dept } from "@/lib/department";
 import type { Category, Collection, DeliveryZone, PickupPoint, ProductWithRelations, StoreSettings } from "@/lib/types";
 
 const PRODUCT_SELECT =
@@ -17,7 +18,7 @@ function sortRelations(p: ProductWithRelations): ProductWithRelations {
 }
 
 export async function getProducts(opts: {
-  category?: string; collection?: string; q?: string; sort?: SortKey; featured?: boolean; limit?: number;
+  category?: string; collection?: string; q?: string; sort?: SortKey; featured?: boolean; limit?: number; dept?: Dept | null;
 } = {}): Promise<ProductWithRelations[]> {
   if (!isSupabaseConfigured()) return [];
   const sb = createPublicClient();
@@ -38,6 +39,7 @@ export async function getProducts(opts: {
   if (catId) query = query.eq("category_id", catId);
   if (colId) query = query.eq("collection_id", colId);
   if (opts.featured) query = query.eq("is_featured", true);
+  if (opts.dept) query = query.in("gender", [opts.dept, "unisex"]);
   if (opts.q) {
     const term = opts.q.replace(/[%,()]/g, " ").trim().slice(0, 60);
     if (term) query = query.or(`name.ilike.%${term}%,description.ilike.%${term}%,fabric.ilike.%${term}%`);
@@ -80,9 +82,11 @@ export async function getCategories(): Promise<Category[]> {
   return (data ?? []) as Category[];
 }
 
-export async function getCollections(): Promise<Collection[]> {
+export async function getCollections(dept?: Dept | null): Promise<Collection[]> {
   if (!isSupabaseConfigured()) return [];
-  const { data } = await createPublicClient().from("collections").select("*").eq("is_active", true).order("sort_order");
+  let q = createPublicClient().from("collections").select("*").eq("is_active", true);
+  if (dept) q = q.in("gender", [dept, "all"]);
+  const { data } = await q.order("sort_order");
   return (data ?? []) as Collection[];
 }
 
@@ -107,15 +111,16 @@ export async function getPickupPoints(): Promise<PickupPoint[]> {
 }
 
 /** Ranked "complete the look" products for the given products, with live availability. */
-export async function getRecommendations(productIds: string[], limit = 4): Promise<ProductWithRelations[]> {
+export async function getRecommendations(productIds: string[], limit = 4, dept?: Dept | null): Promise<ProductWithRelations[]> {
   if (!isSupabaseConfigured() || productIds.length === 0) return [];
   const sb = createPublicClient();
-  const { data: ranked } = await sb.rpc("recommend_products", { p_product_ids: productIds, p_limit: limit });
+  const { data: ranked } = await sb.rpc("recommend_products", { p_product_ids: productIds, p_limit: dept ? 12 : limit });
   const ids = ((ranked ?? []) as { product_id: string }[]).map((r) => r.product_id);
   if (!ids.length) return [];
   const { data } = await sb.from("products").select(PRODUCT_SELECT).in("id", ids).eq("status", "active");
   const byId = new Map(((data ?? []) as ProductWithRelations[]).map((p) => [p.id, sortRelations(p)]));
-  return ids.map((id) => byId.get(id)).filter((p): p is ProductWithRelations => Boolean(p));
+  return ids.map((id) => byId.get(id)).filter((p): p is ProductWithRelations => Boolean(p))
+    .filter((p) => !dept || p.gender === dept || p.gender === "unisex").slice(0, limit);
 }
 
 export async function getVariantAvailability(productIds: string[]): Promise<Record<string, number>> {

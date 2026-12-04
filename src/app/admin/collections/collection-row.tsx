@@ -14,10 +14,11 @@ export function CollectionRow({ collection, productCount, nextSort = 0 }: { coll
   const [description, setDescription] = useState(collection?.description ?? "");
   const [image, setImage] = useState<string | null>(collection?.image_url ?? null);
   const [active, setActive] = useState(collection?.is_active ?? true);
+  const [gender, setGender] = useState<"women" | "men" | "all">(collection?.gender ?? "all");
   const [busy, setBusy] = useState<"" | "upload" | "save">("");
   const [msg, setMsg] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const dirty = !collection || name !== collection.name || description !== (collection.description ?? "") || image !== collection.image_url || active !== collection.is_active;
+  const dirty = !collection || name !== collection.name || description !== (collection.description ?? "") || image !== collection.image_url || active !== collection.is_active || gender !== (collection.gender ?? "all");
 
   async function upload(f: File) {
     setBusy("upload"); setMsg(null);
@@ -31,7 +32,7 @@ export function CollectionRow({ collection, productCount, nextSort = 0 }: { coll
 
   async function save() {
     setBusy("save"); setMsg(null);
-    const res = await saveCollection({ id: collection?.id, name, description, image_url: image, is_active: active, sort_order: collection?.sort_order ?? nextSort });
+    const res = await saveCollection({ id: collection?.id, name, description, image_url: image, is_active: active, gender, sort_order: collection?.sort_order ?? nextSort });
     setBusy("");
     if (!res.ok) { setMsg(res.error ?? "Could not save"); return; }
     if (!collection) { setName(""); setDescription(""); setImage(null); }
@@ -56,6 +57,9 @@ export function CollectionRow({ collection, productCount, nextSort = 0 }: { coll
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Visible in shop</label>
+            <select value={gender} onChange={(e) => setGender(e.target.value as typeof gender)} className="rounded-lg border border-line bg-white px-2 py-1 text-xs" aria-label="Department">
+              <option value="all">Women &amp; Men</option><option value="women">Women only</option><option value="men">Men only</option>
+            </select>
             {collection && <Link href={`/shop?collection=${collection.slug}`} target="_blank" className="text-xs underline">{productCount} products ↗</Link>}
           </div>
           <div className="flex items-center gap-2">

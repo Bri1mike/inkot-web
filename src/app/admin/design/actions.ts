@@ -82,7 +82,7 @@ function slugify(v: string) {
   return v.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 }
 
-const RESERVED = new Set(["home", "admin", "api", "shop", "cart", "checkout", "account", "login", "preview"]);
+const RESERVED = new Set(["home", "admin", "api", "shop", "cart", "checkout", "account", "login", "preview", "women", "men", "track", "scan", "print"]);
 
 export async function createPage(input: { title: string; slug?: string; template: string }): Promise<Result> {
   const { sb } = await requireStaff({ perm: "design" });
@@ -104,7 +104,7 @@ export async function deletePage(id: string): Promise<Result> {
   const { sb } = await requireStaff({ perm: "design" });
   const { data: page } = await sb.from("pages").select("slug, kind").eq("id", id).maybeSingle();
   if (!page) return { error: "Page not found." };
-  if (page.kind === "home") return { error: "The home page can't be deleted." };
+  if (page.kind === "home" || page.kind === "department") return { error: "The home and department pages can't be deleted." };
   const { error } = await sb.from("pages").delete().eq("id", id);
   if (error) return { error: dbError(error.message) };
   revalidatePath(`/pages/${page.slug}`);
@@ -160,6 +160,7 @@ export async function publishPage(pageId: string, sections: Section[]): Promise<
   if (error) return { error: dbError(error.message) };
   await sb.from("page_drafts").delete().eq("page_id", pageId);
   if (data.kind === "home") revalidatePath("/");
+  else if (data.kind === "department") revalidatePath(`/${data.slug}`);
   else revalidatePath(`/pages/${data.slug}`);
   revalidatePath("/admin/design/pages");
   return { ok: true };
@@ -167,9 +168,9 @@ export async function publishPage(pageId: string, sections: Section[]): Promise<
 
 export async function unpublishPage(pageId: string): Promise<Result> {
   const { sb } = await requireStaff({ perm: "design" });
-  const { data, error } = await sb.from("pages").update({ status: "draft" }).eq("id", pageId).neq("kind", "home").select("slug").maybeSingle();
+  const { data, error } = await sb.from("pages").update({ status: "draft" }).eq("id", pageId).not("kind", "in", "(home,department)").select("slug").maybeSingle();
   if (error) return { error: dbError(error.message) };
-  if (!data) return { error: "The home page is always live." };
+  if (!data) return { error: "The home and department pages are always live." };
   revalidatePath(`/pages/${data.slug}`);
   return { ok: true };
 }
@@ -180,19 +181,20 @@ export async function savePageSettings(pageId: string, input: {
   const { sb } = await requireStaff({ perm: "design" });
   const { data: before } = await sb.from("pages").select("slug, kind").eq("id", pageId).maybeSingle();
   if (!before) return { error: "Page not found." };
-  const slug = before.kind === "home" ? "home" : slugify(input.slug);
+  const fixed = before.kind === "home" || before.kind === "department";
+  const slug = fixed ? before.slug : slugify(input.slug);
   if (!slug) return { error: "Choose a web address using letters and numbers." };
-  if (before.kind !== "home" && RESERVED.has(slug)) return { error: `“${slug}” is reserved.` };
+  if (!fixed && RESERVED.has(slug)) return { error: `“${slug}” is reserved.` };
   const { error } = await sb.from("pages").update({
     title: clip(input.title, 120).trim() || "Untitled",
     slug,
     seo_title: clip(input.seo_title, 120) || null,
     seo_description: clip(input.seo_description, 320) || null,
-    hide_header: before.kind === "home" ? false : Boolean(input.hide_header),
-    hide_footer: before.kind === "home" ? false : Boolean(input.hide_footer),
+    hide_header: fixed ? false : Boolean(input.hide_header),
+    hide_footer: fixed ? false : Boolean(input.hide_footer),
   }).eq("id", pageId);
   if (error) return { error: error.code === "23505" ? "Another page already uses that address." : dbError(error.message) };
-  revalidatePath(`/pages/${before.slug}`);
+  revalidatePath(before.kind === "department" ? `/${before.slug}` : `/pages/${before.slug}`);
   if (slug !== before.slug) revalidatePath(`/pages/${slug}`);
   return { ok: true, slug };
 }

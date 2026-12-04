@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -11,6 +12,11 @@ import type { SectionStyle } from "@/lib/site-sections";
 import { TrackForm } from "@/app/(shop)/track/track-form";
 import { Carousel, Countdown, NewsletterForm, Reveal, Tabs } from "./client-widgets";
 import type { Section } from "@/lib/site-types";
+import { DEPT_LABEL, type Dept } from "@/lib/department";
+
+/** Department for this render (women/men pages): product sections show only that department. */
+const deptStore = cache(() => ({ dept: null as Dept | null }));
+const dept = () => deptStore().dept;
 import { cn } from "@/lib/utils";
 
 type S = Record<string, unknown>;
@@ -63,8 +69,8 @@ async function Hero({ s, first }: { s: S; first: boolean }) {
   let products: Awaited<ReturnType<typeof getProducts>> = [];
   let availability: Record<string, number> = {};
   if (media === "products") {
-    [products, availability] = await Promise.all([getProducts({ featured: true, limit: 2 }), getCatalogAvailability()]);
-    if (!products.length) products = await getProducts({ sort: "new", limit: 2 });
+    [products, availability] = await Promise.all([getProducts({ featured: true, limit: 2, dept: dept() }), getCatalogAvailability()]);
+    if (!products.length) products = await getProducts({ sort: "new", limit: 2, dept: dept() });
   }
 
   const copy = (
@@ -154,8 +160,8 @@ async function ProductGrid({ s }: { s: S }) {
     : source === "collection" && str(s, "collection") ? { collection: str(s, "collection"), limit }
     : source === "category" && str(s, "category") ? { category: str(s, "category"), limit }
     : { sort: "new" as const, limit };
-  let [products, availability] = await Promise.all([getProducts(opts), getCatalogAvailability()]);
-  if (!products.length && source === "featured") products = await getProducts({ sort: "new", limit });
+  let [products, availability] = await Promise.all([getProducts({ ...opts, dept: dept() }), getCatalogAvailability()]);
+  if (!products.length && source === "featured") products = await getProducts({ sort: "new", limit, dept: dept() });
   const viewAll = source === "collection" ? `/shop?collection=${str(s, "collection")}` : source === "category" ? `/shop?category=${str(s, "category")}` : source === "new" ? "/shop?sort=new" : "/shop";
   return (
     <section className="container-x py-16">
@@ -180,7 +186,7 @@ async function ProductGrid({ s }: { s: S }) {
 }
 
 async function Collections({ s }: { s: S }) {
-  const collections = (await getCollections()).slice(0, num(s, "limit", 6));
+  const collections = (await getCollections(dept())).slice(0, num(s, "limit", 6));
   if (!collections.length) return null;
   return (
     <section className="container-x py-16">
@@ -406,8 +412,8 @@ function Heading({ s, center, viewAll }: { s: S; center?: boolean; viewAll?: str
 
 async function ProductCarousel({ s }: { s: S }) {
   const limit = Math.min(Math.max(num(s, "limit", 10), 3), 24);
-  let [products, availability] = await Promise.all([getProducts(productOpts(s, limit)), getCatalogAvailability()]);
-  if (!products.length && str(s, "source") === "featured") products = await getProducts({ sort: "new", limit });
+  let [products, availability] = await Promise.all([getProducts({ ...productOpts(s, limit), dept: dept() }), getCatalogAvailability()]);
+  if (!products.length && str(s, "source") === "featured") products = await getProducts({ sort: "new", limit, dept: dept() });
   const src = str(s, "source", "new");
   const viewAll = s.showViewAll === false ? null : src === "collection" ? `/shop?collection=${str(s, "collection")}` : src === "category" ? `/shop?category=${str(s, "category")}` : "/shop";
   return (
@@ -423,13 +429,13 @@ async function ProductCarousel({ s }: { s: S }) {
 }
 
 async function CollectionTabs({ s }: { s: S }) {
-  const all = await getCollections();
+  const all = await getCollections(dept());
   const picked = list(s, "collections").map((it) => ({ slug: str(it, "collection"), label: str(it, "label") })).filter((x) => x.slug);
   const tabs = (picked.length ? picked : all.slice(0, 4).map((c) => ({ slug: c.slug, label: "" })))
     .map((t) => ({ ...t, label: t.label || all.find((c) => c.slug === t.slug)?.name.replace("INKOT ", "") || t.slug }));
   if (!tabs.length) return null;
   const limit = Math.min(Math.max(num(s, "limit", 8), 2), 16);
-  const [lists, availability] = await Promise.all([Promise.all(tabs.map((t) => getProducts({ collection: t.slug, limit }))), getCatalogAvailability()]);
+  const [lists, availability] = await Promise.all([Promise.all(tabs.map((t) => getProducts({ collection: t.slug, limit, dept: dept() }))), getCatalogAvailability()]);
   return (
     <section className="container-x py-16">
       {str(s, "heading") && <h2 className="h-display mb-6 text-center text-3xl sm:text-4xl"><Accent text={str(s, "heading")} /></h2>}
@@ -448,7 +454,7 @@ async function CollectionTabs({ s }: { s: S }) {
 
 async function FeaturedProduct({ s }: { s: S }) {
   const slug = str(s, "product");
-  const p = slug ? await getProductBySlug(slug) : (await getProducts({ featured: true, limit: 1 }))[0] ?? null;
+  const p = slug ? await getProductBySlug(slug) : (await getProducts({ featured: true, limit: 1, dept: dept() }))[0] ?? null;
   const bg = str(s, "background", "soft");
   const dark = isDark(bg);
   if (!p) return <section className="container-x py-8"><div className="card p-10 text-center text-muted">Choose a product in the designer.</div></section>;
@@ -593,6 +599,39 @@ function OrderTracking({ s }: { s: S }) {
   );
 }
 
+
+// ----------------------------------------------------------------- departments (home page chooser)
+const DEPT_H: Record<string, string> = { medium: "min-h-[360px] md:min-h-[480px]", large: "min-h-[420px] md:min-h-[620px]", full: "min-h-[50svh] md:min-h-[calc(100svh-7rem)]" };
+
+function Departments({ s }: { s: S }) {
+  const overlay = Math.min(num(s, "overlay", 35), 85) / 100;
+  const sides: { key: Dept; label: string; text: string; image: string }[] = [
+    { key: "women", label: str(s, "womenLabel", "Women"), text: str(s, "womenText"), image: str(s, "womenImage") },
+    { key: "men", label: str(s, "menLabel", "Men"), text: str(s, "menText"), image: str(s, "menImage") },
+  ];
+  return (
+    <section className="bg-ink">
+      {str(s, "heading") && <h2 className="h-display py-6 text-center text-2xl text-white sm:text-3xl"><Accent text={str(s, "heading")} /></h2>}
+      <div className="grid gap-1 md:grid-cols-2">
+        {sides.map((d, i) => (
+          <Link key={d.key} href={`/${d.key}`} aria-label={`Shop ${DEPT_LABEL[d.key]}`}
+            className={cn("group relative flex items-end overflow-hidden bg-ink text-white", DEPT_H[str(s, "height", "large")] ?? DEPT_H.large)}>
+            {d.image ? <Media src={d.image} alt="" className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105" priority={i === 0} />
+              : <div className={cn("absolute inset-0", i === 0 ? "bg-flame/80" : "bg-ink-soft")} />}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" style={{ opacity: 0.6 + overlay }} />
+            <div className="relative w-full p-8 sm:p-12">
+              <p className="h-display text-5xl sm:text-7xl">{d.label}</p>
+              {d.text && <p className="mt-2 max-w-sm text-white/80">{d.text}</p>}
+              <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-ink transition group-hover:bg-flame group-hover:text-white">
+                Shop {d.label.toLowerCase()} <ArrowRight className="size-4" /></span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // ----------------------------------------------------------------- style wrapper
 const PAD: Record<string, string> = { none: "0", s: "1rem", m: "2.5rem", l: "4rem", xl: "6rem" };
 
@@ -616,7 +655,8 @@ function Styled({ sec, edit, children }: { sec: Section; edit?: boolean; childre
 }
 
 // ----------------------------------------------------------------- renderer
-export async function SectionRenderer({ sections, edit = false }: { sections: Section[]; edit?: boolean }) {
+export async function SectionRenderer({ sections, edit = false, dept: d = null }: { sections: Section[]; edit?: boolean; dept?: Dept | null }) {
+  deptStore().dept = d;
   return (
     <>
       {sections.map((sec, i) => {
@@ -644,6 +684,7 @@ export async function SectionRenderer({ sections, edit = false }: { sections: Se
             case "newsletter": return <Newsletter s={s} id={sec.id} />;
             case "logos": return <Logos s={s} />;
             case "order_tracking": return <OrderTracking s={s} />;
+            case "departments": return <Departments s={s} />;
             default: return null;
           }
         })();

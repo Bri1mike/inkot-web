@@ -4,7 +4,7 @@ export type OrderStatus =
   | "delivered" | "cancelled" | "expired" | "refunded";
 
 export interface Category { id: string; name: string; slug: string; sort_order: number }
-export interface Collection { id: string; name: string; slug: string; description: string | null; is_active: boolean; image_url: string | null; sort_order: number }
+export interface Collection { id: string; name: string; slug: string; description: string | null; is_active: boolean; image_url: string | null; sort_order: number; gender: "women" | "men" | "all" }
 
 export interface ProductMedia {
   id: string; product_id: string; kind: "image" | "video"; url: string;
@@ -22,6 +22,7 @@ export interface ProductVariant {
 export interface Product {
   id: string; name: string; slug: string; description: string | null;
   category_id: string | null; collection_id: string | null; status: ProductStatus;
+  gender: "women" | "men" | "unisex";
   stock_class: "ready_to_wear" | "blank";
   price_pesewas: number; compare_at_pesewas: number | null;
   fabric: string | null; care: string | null; fit_notes: string | null; stretch: string | null;
