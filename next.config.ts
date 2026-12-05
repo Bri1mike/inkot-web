@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // The old INKOT domain now sends everyone to kotaregh.com, keeping the page they asked for.
+      { source: "/:path*", has: [{ type: "host", value: "(www\\.)?inkotgh\\.com" }], destination: "https://www.kotaregh.com/:path*", permanent: true },
       { source: "/help/delivery", destination: "/pages/shipping-policy", permanent: true },
       { source: "/help/returns", destination: "/pages/return-policy", permanent: true },
       { source: "/help/terms", destination: "/pages/terms-and-conditions", permanent: true },
