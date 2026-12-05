@@ -374,5 +374,65 @@ console.log("\nDiscount codes & welcome offer");
   const fo = (await one(`select check_discount($1, 'yaw@example.com', '0261112222', 20000, 3000) j`, [w1.code])).j;
   !fo.ok && fo.error === "DISCOUNT_FIRST_ORDER" ? ok("welcome codes only work on a customer's first order") : fail(JSON.stringify(fo));
 }
+
+console.log("\nOrder emails, referrals, alerts, wishlist, reviews");
+{
+  const sv = await one(`select v.id, v.product_id from product_variants v join variant_stock s on s.variant_id = v.id where s.available >= 3 order by v.sku limit 1`);
+  const efua = { email: "efua@example.com", phone: "0279998888", full_name: "Efua Mensima", region: "Central", city: "Cape Coast", address_line: "3 Castle Rd" };
+  const eo = await one(`select * from place_order_with_discount($1::jsonb, $2::jsonb, $3, null, 'delivery', null, 'cod', null)`,
+    [JSON.stringify([{ variant_id: sv.id, quantity: 1 }]), JSON.stringify(efua), zone.id]);
+  const q1 = await one(`select count(*)::int n from email_outbox where kind = 'order_confirmed' and payload->>'order_id' = $1`, [eo.id]);
+  q1.n === 1 ? ok("order confirmation email queued for a pay-on-delivery order") : fail(`confirm emails ${q1.n} (status ${eo.status})`);
+  await db.query(`update orders set status = 'shipped' where id = $1`, [eo.id]);
+  await db.query(`update orders set status = 'shipped' where id = $1`, [eo.id]);
+  const q2 = await one(`select count(*)::int n from email_outbox where kind = 'order_shipped' and payload->>'order_id' = $1`, [eo.id]);
+  q2.n === 1 ? ok("shipped email queued once") : fail(`shipped ${q2.n}`);
+
+  await db.query(`update orders set payment_status = 'paid' where id = $1`, [eo.id]);
+  const rc = await one(`select code, value from discount_codes where source = 'referral' and owner_email = 'efua@example.com'`);
+  rc && /^EFUA-[A-Z0-9]{4}$/.test(rc.code) && rc.value === 2000 ? ok(`paid customer gets a share code (${rc.code}, GH₵20 for friends)`) : fail(JSON.stringify(rc));
+  const own = (await one(`select check_discount($1, 'efua@example.com', '0279998888', 20000, 3000) j`, [rc.code])).j;
+  !own.ok && own.error === "DISCOUNT_OWN_CODE" ? ok("customers can't use their own share code") : fail(JSON.stringify(own));
+  const kwame = { email: "kwame@example.com", phone: "0551234567", full_name: "Kwame Darko", region: "Ashanti", city: "Kumasi", address_line: "9 Adum St" };
+  const ko = await one(`select * from place_order_with_discount($1::jsonb, $2::jsonb, $3, null, 'delivery', null, 'cod', $4)`,
+    [JSON.stringify([{ variant_id: sv.id, quantity: 2 }]), JSON.stringify(kwame), zone.id, rc.code]);
+  ko.discount_pesewas === 2000 ? ok("a friend gets GH₵20 off with the share code") : fail(JSON.stringify(ko));
+  await db.query(`update orders set payment_status = 'paid' where id = $1`, [ko.id]);
+  const rw = await one(`select c.code, c.owner_email, c.max_uses, (select count(*)::int from email_outbox where kind = 'referral_reward' and to_email = 'efua@example.com') q
+    from referrals r join discount_codes c on c.id = r.reward_code_id where r.order_id = $1`, [ko.id]);
+  rw && rw.owner_email === "efua@example.com" && rw.max_uses === 1 && rw.q === 1 ? ok(`referrer earns a GH₵20 thank-you code (${rw.code}) by email`) : fail(JSON.stringify(rw));
+  const steal = (await one(`select check_discount($1, 'someone@else.com', '0200000009', 20000, 3000) j`, [rw.code])).j;
+  !steal.ok && steal.error === "DISCOUNT_NOT_YOURS" ? ok("thank-you codes only work for the referrer") : fail(JSON.stringify(steal));
+
+  const sold = await one(`select v.id from product_variants v join variant_stock s on s.variant_id = v.id order by s.available, v.sku limit 1`);
+  await db.query(`update stock_levels set on_hand = reserved where variant_id = $1`, [sold.id]);
+  await db.query(`insert into stock_alerts (variant_id, email) values ($1, 'waiting@example.com')`, [sold.id]);
+  await db.query(`update stock_levels set on_hand = on_hand + 5 where variant_id = $1`, [sold.id]);
+  const bis = await one(`select count(*)::int n from email_outbox where kind = 'back_in_stock' and to_email = 'waiting@example.com'`);
+  bis.n === 1 ? ok("back-in-stock email queued when the size returns") : fail(`bis ${bis.n}`);
+
+  const pr = await one(`select id, price_pesewas from products where status = 'active' order by name limit 1`);
+  await db.query(`insert into wishlist_items (email, product_id, price_at_save) values ('fan@example.com', $1, $2)`, [pr.id, pr.price_pesewas]);
+  await db.query(`update products set price_pesewas = price_pesewas - 1000 where id = $1`, [pr.id]);
+  await db.query(`update products set price_pesewas = price_pesewas + 500 where id = $1`, [pr.id]);
+  const ws = await one(`select count(*)::int n from email_outbox where kind = 'wishlist_sale' and to_email = 'fan@example.com'`);
+  ws.n === 1 ? ok("wishlist sale email queued when the price drops (not when it rises)") : fail(`wishlist ${ws.n}`);
+  await db.query(`update products set price_pesewas = $2 where id = $1`, [pr.id, pr.price_pesewas]);
+
+  const ab = await one(`select * from place_order_with_discount($1::jsonb, $2::jsonb, $3, null, 'delivery', null, 'paystack', null)`,
+    [JSON.stringify([{ variant_id: sv.id, quantity: 1 }]), JSON.stringify({ ...efua, email: "browser@example.com", phone: "0244000111" }), zone.id]);
+  await db.query(`update orders set created_at = now() - interval '2 hours' where id = $1`, [ab.id]);
+  const run1 = (await one(`select run_email_scheduler() j`)).j;
+  const run2 = (await one(`select run_email_scheduler() j`)).j;
+  const abq = await one(`select count(*)::int n from email_outbox where kind = 'abandoned_bag' and to_email = 'browser@example.com'`);
+  abq.n === 1 && run1.abandoned >= 1 && run2.abandoned === 0 ? ok("abandoned-bag reminder queued once, an hour after checkout") : fail(JSON.stringify([abq, run1, run2]));
+
+  await db.query(`insert into reviews (product_id, rating, author_name, status, fit) values ($1, 5, 'Ama', 'approved', 'true'), ($1, 4, 'Kojo', 'approved', 'small'), ($1, 1, 'Spam', 'pending', null)`, [pr.id]);
+  const rt = await one(`select * from product_rating($1)`, [pr.id]);
+  Number(rt.average) === 4.5 && rt.total === 2 && rt.true_to_size === 1 ? ok("ratings count approved reviews only (4.5 from 2)") : fail(JSON.stringify(rt));
+  const rank = await one(`select count(*)::int n from product_sales_rank()`);
+  const vs = await one(`select count(*)::int n from catalog_variant_stock()`);
+  rank.n > 0 && vs.n > 0 ? ok("best-seller ranking and per-size stock available for the shop") : fail(JSON.stringify([rank, vs]));
+}
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll database checks passed");
 process.exit(failures ? 1 : 0);

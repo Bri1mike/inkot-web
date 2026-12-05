@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { ProductImage } from "./product-image";
+import { WishlistHeart } from "./wishlist";
 import { formatGHS } from "@/lib/money";
 import type { ProductWithRelations } from "@/lib/types";
 
@@ -13,7 +14,8 @@ export function ProductCard({ product, available, priority }: { product: Product
   const soldOut = available !== undefined && available <= 0;
 
   return (
-    <Link href={`/product/${product.slug}`} className="group block">
+    <div className="group relative">
+    <Link href={`/product/${product.slug}`} className="block">
       <div className="relative">
         <ProductImage src={images[0]?.url} alt={product.name} priority={priority}
           swatch={colors[0]?.[1]} className="aspect-[4/5] rounded-[var(--card-radius,1rem)]" />
@@ -43,5 +45,7 @@ export function ProductCard({ product, available, priority }: { product: Product
         )}
       </div>
     </Link>
+    <WishlistHeart productId={product.id} name={product.name} className="absolute right-3 top-3" />
+    </div>
   );
 }

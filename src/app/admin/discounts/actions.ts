@@ -54,3 +54,19 @@ export async function saveWelcomeOffer(input: { enabled: boolean; percent: numbe
   revalidatePath("/admin/discounts");
   return {};
 }
+
+export async function saveGrowthSettings(input: { referralEnabled: boolean; friend: number; reward: number; min: number;
+  abandonedEnabled: boolean; delay: number; percent: number; reviewDays: number }): Promise<{ error?: string }> {
+  const { sb } = await requireStaff({ perm: "settings" });
+  if (!(input.friend >= 1 && input.friend <= 1000) || !(input.reward >= 1 && input.reward <= 1000)) return { error: "Referral amounts must be between GH₵1 and GH₵1,000." };
+  if (!(input.delay >= 15 && input.delay <= 4320)) return { error: "Reminder delay must be between 15 minutes and 3 days." };
+  if (!(input.percent >= 0 && input.percent <= 50)) return { error: "Reminder discount must be between 0% and 50%." };
+  if (!(input.reviewDays >= 1 && input.reviewDays <= 60)) return { error: "Review request must be 1–60 days after delivery." };
+  const { error } = await sb.rpc("save_growth_settings", {
+    p_referral_enabled: input.referralEnabled, p_friend: cedis(input.friend), p_reward: cedis(input.reward), p_min: cedis(input.min),
+    p_abandoned_enabled: input.abandonedEnabled, p_delay: Math.round(input.delay), p_percent: Math.round(input.percent), p_review_days: Math.round(input.reviewDays),
+  });
+  if (error) return { error: "Couldn't save the settings." };
+  revalidatePath("/admin/discounts");
+  return {};
+}

@@ -7,7 +7,7 @@ import type { Category, Collection, DeliveryZone, PickupPoint, ProductWithRelati
 const PRODUCT_SELECT =
   "*, product_media(*), product_variants(*), categories(name, slug), collections(name, slug)";
 
-export type SortKey = "new" | "price-asc" | "price-desc";
+export type SortKey = "new" | "price-asc" | "price-desc" | "best";
 
 function sortRelations(p: ProductWithRelations): ProductWithRelations {
   p.product_media = [...(p.product_media ?? [])].sort((a, b) => a.sort_order - b.sort_order);
@@ -130,4 +130,34 @@ export async function getVariantAvailability(productIds: string[]): Promise<Reco
   const out: Record<string, number> = {};
   results.forEach((r) => ((r.data ?? []) as { variant_id: string; available: number }[]).forEach((x) => { out[x.variant_id] = x.available; }));
   return out;
+}
+
+export interface VariantStock { variant_id: string; product_id: string; size: string | null; color: string | null; color_hex: string | null; available: number }
+
+/** Every active size/colour with its stock, for shop filters. */
+export async function getVariantStock(): Promise<VariantStock[]> {
+  if (!isSupabaseConfigured()) return [];
+  const { data } = await createPublicClient().rpc("catalog_variant_stock");
+  return (data ?? []) as VariantStock[];
+}
+
+/** Units sold per product over the last few months, for "Best selling". */
+export async function getSalesRank(): Promise<Record<string, number>> {
+  if (!isSupabaseConfigured()) return {};
+  const { data } = await createPublicClient().rpc("product_sales_rank");
+  return Object.fromEntries(((data ?? []) as { product_id: string; units: number }[]).map((r) => [r.product_id, r.units]));
+}
+
+export async function getProductReviews(productId: string) {
+  if (!isSupabaseConfigured()) return { rating: null, reviews: [] };
+  const sb = createPublicClient();
+  const [{ data: rating }, { data: reviews }] = await Promise.all([
+    sb.rpc("product_rating", { p_product_id: productId }).maybeSingle(),
+    sb.from("reviews").select("id, rating, title, body, author_name, size_bought, fit, photos, verified, created_at")
+      .eq("product_id", productId).eq("status", "approved").order("created_at", { ascending: false }).limit(30),
+  ]);
+  const raw = rating as Record<string, string | number | null> | null;
+  // Postgres numbers can arrive as strings; normalise them once here.
+  const r = raw ? (Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v == null ? null : Number(v)])) as unknown as import("@/components/product-reviews").Rating) : null;
+  return { rating: r && r.total > 0 ? r : null, reviews: (reviews ?? []) as import("@/components/product-reviews").Review[] };
 }

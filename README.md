@@ -27,7 +27,7 @@ All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Pric
 
 ### 1. Create the Supabase project
 1. Create a project at [supabase.com](https://supabase.com). Pick a region close to Ghana, such as `eu-west` (London/Frankfurt).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0015`), then `seed.sql` and `seed_demo_media.sql` for demo data.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0016`), then `seed.sql` and `seed_demo_media.sql` for demo data.
 3. *(Optional)* Run `supabase/seed.sql` to load 5 demo products with stock. You can archive them later.
 4. Go to **Authentication → URL Configuration**:
    - Site URL: your domain (e.g. `https://inkot.com.gh`)
@@ -187,3 +187,7 @@ Welcome codes and promotional emails go through [Brevo](https://www.brevo.com). 
 | `UNSUBSCRIBE_SECRET` | Optional: random string used to sign unsubscribe links |
 
 Without them, sign-ups and welcome codes are still saved; send the waiting emails from Admin → Subscribers once connected. Promotions are sent from Brevo → Campaigns to the subscribers list; promo codes are managed in Admin → Discounts.
+
+## Scheduled emails
+
+Order emails, bag reminders, back-in-stock and wishlist alerts, review requests and referral rewards are queued in `email_outbox` and sent by `/api/cron/emails`, called every 5 minutes by Supabase `pg_cron` + `pg_net` (and once a day by Vercel Cron as a backup). The endpoint needs `CRON_SECRET` in Vercel; the same secret is used in the Supabase cron job.

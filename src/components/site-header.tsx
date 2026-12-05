@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { WishlistCount } from "./wishlist";
 import { Logo, type Brand } from "./logo";
 import { DepartmentSwitch } from "./department-switch";
 import type { NavLink } from "@/lib/site-types";
@@ -51,6 +52,7 @@ export function SiteHeader({ nav, brand, announcement }: {
 
         <div className="flex items-center gap-1">
           <button className="p-2" onClick={() => setSearchOpen((s) => !s)} aria-label="Search"><Search className="size-5" /></button>
+          <Link href="/wishlist" className="relative hidden p-2 sm:block" aria-label="Wishlist"><Heart className="size-5" /><WishlistCount /></Link>
           <Link href="/account" className="p-2" aria-label="Account"><User className="size-5" /></Link>
           <button className="relative p-2" onClick={open} aria-label={`Cart, ${count} items`}>
             <ShoppingBag className="size-5" />
@@ -89,6 +91,7 @@ export function SiteHeader({ nav, brand, announcement }: {
               <Link key={item.href} href={item.href} className="font-display text-2xl font-bold">{item.label}</Link>
             ))}
             <hr className="border-line" />
+            <Link href="/wishlist" className="text-sm">Wishlist</Link>
             <Link href="/account" className="text-sm">My account</Link>
             <Link href="/track" className="text-sm">Track an order</Link>
             <Link href="/help/size-guide" className="text-sm">Size guide</Link>

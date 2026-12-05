@@ -7,6 +7,7 @@ import { env } from "@/lib/env";
 import { normaliseGhanaPhone } from "@/lib/utils";
 import type { Order } from "@/lib/types";
 import { discountMessage } from "@/lib/discounts";
+import { kickEmails } from "@/lib/emails/kick";
 
 const schema = z.object({
   items: z.array(z.object({ variantId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(50),
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
 
   const o = order as Order;
   if (o.payment_method === "cod") {
+    kickEmails();
     return NextResponse.json({ redirectUrl: `/order/${o.order_number}?token=${o.access_token}`, orderNumber: o.order_number, orderToken: o.access_token, total: o.total_pesewas });
   }
   const reference = `${o.order_number}-${randomBytes(4).toString("hex")}`;

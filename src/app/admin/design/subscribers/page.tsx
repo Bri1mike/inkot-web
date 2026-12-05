@@ -12,11 +12,15 @@ export const dynamic = "force-dynamic";
 
 export default async function SubscribersPage() {
   const { sb } = await requireStaff({ perm: "design" });
-  const [{ data, count }, pendingQ, unsyncedQ] = await Promise.all([
+  const [{ data, count }, pendingQ, unsyncedQ, outboxQ] = await Promise.all([
     sb.from("newsletter_subscribers").select("id, email, phone, source, created_at, welcome_sent_at, email_synced_at, unsubscribed_at, code:discount_codes(code, uses, ends_at)", { count: "exact" }).order("created_at", { ascending: false }).limit(500),
     sb.from("newsletter_subscribers").select("id", { count: "exact", head: true }).not("email", "is", null).is("welcome_sent_at", null).is("unsubscribed_at", null),
     sb.from("newsletter_subscribers").select("id", { count: "exact", head: true }).not("email", "is", null).is("email_synced_at", null).is("unsubscribed_at", null),
+    sb.from("email_outbox").select("id, kind, to_email, status, last_error, created_at, sent_at").order("created_at", { ascending: false }).limit(25),
   ]);
+  const KIND: Record<string, string> = { order_confirmed: "Order confirmed", order_ready_pickup: "Ready to collect", order_shipped: "Shipped", order_delivered: "Delivered",
+    order_cancelled: "Cancelled", order_refunded: "Refunded", abandoned_bag: "Bag reminder", back_in_stock: "Back in stock", wishlist_sale: "Wishlist sale",
+    review_request: "Review request", referral_code: "Share code", referral_reward: "Referral reward", welcome: "Welcome (retry)" };
   type Row = { id: string; email: string | null; phone: string | null; created_at: string; welcome_sent_at: string | null; email_synced_at: string | null; unsubscribed_at: string | null; code: { code: string; uses: number; ends_at: string | null } | null };
   const rows = (data ?? []) as unknown as Row[];
   const connected = emailConfigured() && Boolean(process.env.BREVO_LIST_ID);
@@ -63,6 +67,29 @@ export default async function SubscribersPage() {
           </tbody>
         </table>
       </div>
+      <section className="space-y-2 pt-4">
+        <h2 className="font-display text-lg font-bold">Recent emails</h2>
+        <p className="text-sm text-muted">Order emails, reminders and alerts sent by the site. Welcome emails sent at signup don&apos;t appear here.</p>
+        <div className="overflow-x-auto rounded-xl border border-line bg-white">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="border-b border-line bg-paper/60 text-left text-xs uppercase tracking-wide text-muted"><tr><th className="px-4 py-3">Email</th><th className="px-4 py-3">To</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">When</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {(outboxQ.data ?? []).length === 0 && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted">No emails yet.</td></tr>}
+              {(outboxQ.data ?? []).map((e) => (
+                <tr key={e.id}>
+                  <td className="px-4 py-2.5">{KIND[e.kind] ?? e.kind}</td>
+                  <td className="px-4 py-2.5 text-muted">{e.to_email}</td>
+                  <td className="px-4 py-2.5">{e.status === "sent" ? <span className="badge bg-flame/10 text-flame">Sent</span>
+                    : e.status === "pending" ? <span className="badge bg-paper text-ink" title={e.last_error ?? ""}>Queued{e.last_error ? " (retrying)" : ""}</span>
+                    : e.status === "skipped" ? <span className="badge bg-paper text-muted" title={e.last_error ?? ""}>Skipped</span>
+                    : <span className="badge bg-danger/10 text-danger" title={e.last_error ?? ""}>Failed</span>}</td>
+                  <td className="px-4 py-2.5 text-muted">{formatDate(e.sent_at ?? e.created_at, true)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

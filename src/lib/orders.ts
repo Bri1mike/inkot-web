@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyTransaction } from "@/lib/paystack";
 import type { Order } from "@/lib/types";
+import { kickEmails } from "@/lib/emails/kick";
 
 /**
  * Verifies a Paystack reference directly with Paystack and, if successful,
@@ -20,5 +21,6 @@ export async function verifyAndConfirm(reference: string): Promise<{ order: Orde
     p_raw: tx as unknown as Record<string, unknown>,
   });
   if (error) throw new Error(error.message);
+  kickEmails();
   return { order: data as Order, status: "success" };
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { Loader2, Plus } from "lucide-react";
-import { saveCode, saveWelcomeOffer, toggleCode, type CodeInput } from "./actions";
+import { saveCode, saveGrowthSettings, saveWelcomeOffer, toggleCode, type CodeInput } from "./actions";
 
 export function WelcomeOfferForm({ initial }: { initial: { enabled: boolean; percent: number; minSubtotal: number; validDays: number } }) {
   const [f, setF] = useState(initial);
@@ -63,4 +63,38 @@ export function ToggleCode({ id, active }: { id: string; active: boolean }) {
   const [busy, start] = useTransition();
   return <button className="btn-outline btn-sm" disabled={busy} onClick={() => start(async () => { await toggleCode(id, !active); })}>
     {busy && <Loader2 className="size-4 animate-spin" />}{active ? "Turn off" : "Turn on"}</button>;
+}
+
+export function GrowthSettingsForm({ initial }: { initial: { referralEnabled: boolean; friend: number; reward: number; min: number; abandonedEnabled: boolean; delay: number; percent: number; reviewDays: number } }) {
+  const [f, setF] = useState(initial);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  const num = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: Number(e.target.value) });
+  return (
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveGrowthSettings(f); setMsg(r.error ?? "Saved."); }); }}>
+      <div className="rounded-xl border border-line bg-white p-5">
+        <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="size-4" checked={f.referralEnabled} onChange={(e) => setF({ ...f, referralEnabled: e.target.checked })} />Referral programme</label>
+        <p className="mt-1 text-sm text-muted">After their first paid order, every customer gets a personal share code by email. A friend gets money off their first order; when the friend pays, the customer gets a thank-you code.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div><label className="label" htmlFor="g-friend">Friend gets (GH₵ off)</label><input id="g-friend" type="number" min={1} className="input" value={f.friend} onChange={num("friend")} /></div>
+          <div><label className="label" htmlFor="g-reward">Customer earns (GH₵ off)</label><input id="g-reward" type="number" min={1} className="input" value={f.reward} onChange={num("reward")} /></div>
+          <div><label className="label" htmlFor="g-min">Friend's minimum spend (GH₵)</label><input id="g-min" type="number" min={0} className="input" value={f.min} onChange={num("min")} /></div>
+        </div>
+      </div>
+      <div className="rounded-xl border border-line bg-white p-5">
+        <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="size-4" checked={f.abandonedEnabled} onChange={(e) => setF({ ...f, abandonedEnabled: e.target.checked })} />Abandoned-bag reminders</label>
+        <p className="mt-1 text-sm text-muted">Emails people who started paying online but didn&apos;t finish. The button refills their bag. Sent once per person per day, never to people who unsubscribed.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div><label className="label" htmlFor="g-delay">Send after (minutes)</label><input id="g-delay" type="number" min={15} max={4320} className="input" value={f.delay} onChange={num("delay")} /></div>
+          <div><label className="label" htmlFor="g-pct">Include a discount (%, 0 for none)</label><input id="g-pct" type="number" min={0} max={50} className="input" value={f.percent} onChange={num("percent")} /></div>
+        </div>
+      </div>
+      <div className="rounded-xl border border-line bg-white p-5">
+        <p className="font-semibold">Review requests</p>
+        <p className="mt-1 text-sm text-muted">Customers get an email asking for a review this many days after delivery.</p>
+        <div className="mt-4 sm:w-56"><label className="label" htmlFor="g-rev">Days after delivery</label><input id="g-rev" type="number" min={1} max={60} className="input" value={f.reviewDays} onChange={num("reviewDays")} /></div>
+      </div>
+      <div className="flex items-center gap-3"><button className="btn-primary" disabled={busy}>{busy && <Loader2 className="size-4 animate-spin" />}Save</button>{msg && <p className="text-sm" role="status">{msg}</p>}</div>
+    </form>
+  );
 }

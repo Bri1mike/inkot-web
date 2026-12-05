@@ -11,6 +11,8 @@ export function discountMessage(raw: string): string {
     case "DISCOUNT_MIN_SUBTOTAL": return `Spend at least ${formatGHS(Number(arg) || 0)} to use this code.`;
     case "DISCOUNT_ALREADY_USED": return "You've already used this code.";
     case "DISCOUNT_FIRST_ORDER": return "This code is for first orders only.";
+    case "DISCOUNT_OWN_CODE": return "That's your own share code: send it to friends instead. You'll get a reward when they order.";
+    case "DISCOUNT_NOT_YOURS": return "This reward code belongs to another customer.";
     case "DISCOUNT_NO_DELIVERY_FEE": return "Your delivery is already free, so this code isn't needed.";
     default: return "We couldn't apply that code.";
   }

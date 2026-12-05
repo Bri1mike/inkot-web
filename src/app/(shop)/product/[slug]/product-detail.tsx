@@ -8,13 +8,17 @@ import { ProductImage } from "@/components/product-image";
 import { formatGHS } from "@/lib/money";
 import { cn, variantLabel } from "@/lib/utils";
 import type { ProductWithRelations } from "@/lib/types";
+import { WishlistHeart } from "@/components/wishlist";
+import { StockAlert } from "./stock-alert";
+import { Stars } from "@/components/product-reviews";
+import { FitFinder } from "./fit-finder";
 
 const MEASUREMENT_LABELS: Record<string, string> = {
   chest_cm: "Chest (pit to pit)", length_cm: "Length", shoulder_cm: "Shoulder", sleeve_cm: "Sleeve",
   waist_cm: "Waist", hip_cm: "Hip", inseam_cm: "Inseam", thigh_cm: "Thigh", leg_opening_cm: "Leg opening",
 };
 
-export function ProductDetail({ product, availability }: { product: ProductWithRelations; availability: Record<string, number> }) {
+export function ProductDetail({ product, availability, rating }: { product: ProductWithRelations; availability: Record<string, number>; rating?: { average: number; total: number; fit: "small" | "true" | "large" | null } | null }) {
   const t = useSiteText();
   const { add } = useCart();
   const variants = product.product_variants;
@@ -97,6 +101,11 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
       <div className="lg:sticky lg:top-28 lg:self-start">
         {product.collections && <p className="eyebrow">{product.collections.name}</p>}
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">{product.name}</h1>
+        {rating && (
+          <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm hover:underline">
+            <Stars value={rating.average} /><span className="font-semibold">{rating.average.toFixed(1)}</span><span className="text-muted">({rating.total} {rating.total === 1 ? "review" : "reviews"})</span>
+          </a>
+        )}
         <div className="mt-3 flex items-center gap-3">
           <span className="text-2xl font-semibold">{formatGHS(price)}</span>
           {product.compare_at_pesewas && product.compare_at_pesewas > price && (
@@ -128,16 +137,21 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
           <div className="mt-6">
             <div className="flex items-center justify-between">
               <p className="label">Size</p>
-              <Link href="/help/size-guide" className="flex items-center gap-1 text-xs font-medium underline underline-offset-4"><Ruler className="size-3" /> Size guide</Link>
+              <div className="flex items-center gap-4">
+                <FitFinder gender={(product.gender ?? "unisex") as "women" | "men" | "unisex"} reviewFit={rating?.fit ?? null}
+                  sizes={sizesForColor.filter((v) => v.size).map((v) => ({ size: v.size!, m: (v.measurements ?? {}) as Record<string, number> }))}
+                  onPick={(sz) => { setSize(sz); setSizeError(false); }} />
+                <Link href="/help/size-guide" className="flex items-center gap-1 text-xs font-medium underline underline-offset-4"><Ruler className="size-3" /> Size guide</Link>
+              </div>
             </div>
             <div className="grid grid-cols-5 gap-2">
               {sizesForColor.map((v) => {
                 const qty = availability[v.id] ?? 0;
                 return (
-                  <button key={v.id} disabled={qty <= 0} onClick={() => { setSize(v.size); setSizeError(false); }}
+                  <button key={v.id} aria-label={qty <= 0 ? `${v.size}, sold out` : `${v.size}`} onClick={() => { setSize(v.size); setSizeError(false); }}
                     className={cn("rounded-xl border py-3 text-sm font-semibold transition",
                       size === v.size ? "border-ink bg-ink text-white" : "border-line hover:border-ink",
-                      qty <= 0 && "cursor-not-allowed text-muted line-through hover:border-line")}>
+                      qty <= 0 && size !== v.size && "text-muted line-through")}>
                     {v.size}
                   </button>
                 );
@@ -154,18 +168,23 @@ export function ProductDetail({ product, availability }: { product: ProductWithR
             : <span className="text-olive">{t.inStock}</span>)}
         </div>
 
-        <button onClick={handleAdd} disabled={stock !== undefined && stock <= 0} className="btn-accent mt-4 w-full py-4 text-base">
-          {added ? <><Check className="size-5" /> Added to bag</> : t.addToBag}
-        </button>
+        {selected && stock !== undefined && stock <= 0 ? (
+          <div className="flex items-start gap-3">
+            <div className="flex-1"><StockAlert variantId={selected.id} label={[selected.color, selected.size].filter(Boolean).join(" / ") || "this size"} /></div>
+            <WishlistHeart productId={product.id} name={product.name} large className="mt-4" />
+          </div>
+        ) : (
+          <div className="mt-4 flex gap-3">
+            <button onClick={handleAdd} className="btn-accent flex-1 py-4 text-base">
+              {added ? <><Check className="size-5" /> Added to bag</> : t.addToBag}
+            </button>
+            <WishlistHeart productId={product.id} name={product.name} large className="size-14" />
+          </div>
+        )}
 
         <ul className="mt-6 space-y-2 text-sm text-muted">
           <li className="flex gap-2"><Truck className="size-4 shrink-0" /> {t.deliveryLine}</li>
           <li className="flex gap-2"><ShieldCheck className="size-4 shrink-0" /> {t.paymentLine}</li>
-          {process.env.NEXT_PUBLIC_WHATSAPP_NUMBER && (
-            <li><a className="flex gap-2 underline underline-offset-4" target="_blank" rel="noreferrer"
-              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi KOTARE, I have a question about ${product.name}`)}`}>
-              <MessageCircle className="size-4 shrink-0" /> Questions? Chat with us on WhatsApp</a></li>
-          )}
         </ul>
 
         {product.description && <p className="mt-8 leading-relaxed text-ink/80">{product.description}</p>}

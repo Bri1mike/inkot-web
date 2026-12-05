@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { ShareCode } from "./share-code";
+import { env } from "@/lib/env";
 import { formatGHS } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import { ORDER_STATUS_LABEL, type Order } from "@/lib/types";
@@ -31,6 +33,14 @@ export default async function AccountPage() {
     sb.from("orders").select("*").eq("customer_id", data.user.id).order("created_at", { ascending: false }).limit(50),
   ]);
   const isStaff = profile?.role === "staff" || profile?.role === "admin";
+  const email = data.user.email?.toLowerCase() ?? "";
+  const admin = createAdminClient();
+  const [{ data: share }, { data: rewards }, { data: settings }] = await Promise.all([
+    admin.from("discount_codes").select("code, value, min_subtotal_pesewas").eq("source", "referral").eq("owner_email", email).maybeSingle(),
+    admin.from("discount_codes").select("code, value, ends_at, uses, max_uses").eq("source", "reward").eq("owner_email", email).order("created_at", { ascending: false }),
+    admin.from("store_settings").select("referral_enabled, referral_reward_pesewas").limit(1).maybeSingle(),
+  ]);
+  const openRewards = (rewards ?? []).filter((r) => r.uses < (r.max_uses ?? 1) && (!r.ends_at || new Date(r.ends_at) > new Date()));
 
   return (
     <div className="container-x py-10">
@@ -65,7 +75,25 @@ export default async function AccountPage() {
             </ul>
           ) : <div className="card p-8 text-center text-muted">No orders yet. <Link href="/shop" className="underline">Start shopping</Link></div>}
         </section>
-        <section>
+        <section className="space-y-8">
+          {settings?.referral_enabled && (
+            <div className="card bg-paper p-5">
+              <h2 className="font-display text-lg font-bold">Give {formatGHS(share?.value ?? 2000)}, get {formatGHS(settings.referral_reward_pesewas)}</h2>
+              {share ? (
+                <>
+                  <p className="mt-1 text-sm text-muted">Friends get {formatGHS(share.value)} off their first order{share.min_subtotal_pesewas ? ` over ${formatGHS(share.min_subtotal_pesewas)}` : ""}. When they pay, you get {formatGHS(settings.referral_reward_pesewas)} off.</p>
+                  <ShareCode code={share.code} link={`${env.siteUrl}/?promo=${share.code}`} amount={formatGHS(share.value)} />
+                </>
+              ) : <p className="mt-1 text-sm text-muted">Your personal share code arrives after your first paid order.</p>}
+              {openRewards.length > 0 && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <p className="label">Your rewards</p>
+                  <ul className="space-y-1 text-sm">{openRewards.map((r) => <li key={r.code}><span className="font-mono font-semibold">{r.code}</span>: {formatGHS(r.value)} off{r.ends_at ? `, until ${formatDate(r.ends_at)}` : ""}</li>)}</ul>
+                </div>
+              )}
+            </div>
+          )}
+          <div>
           <h2 className="mb-4 font-display text-lg font-bold">Your details</h2>
           <form action={saveProfile} className="card space-y-4 p-5">
             <div><label className="label" htmlFor="full_name">Full name</label>
@@ -74,6 +102,7 @@ export default async function AccountPage() {
               <input id="phone" name="phone" defaultValue={profile?.phone ?? ""} className="input" /></div>
             <button className="btn-primary w-full">Save</button>
           </form>
+          </div>
         </section>
       </div>
     </div>

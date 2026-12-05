@@ -2,30 +2,52 @@ import type { Metadata } from "next";
 import { getTheme } from "@/lib/site";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
-import { getCatalogAvailability, getCategories, getCollections, getProducts, type SortKey } from "@/lib/catalog";
+import { getCatalogAvailability, getCategories, getCollections, getProducts, getSalesRank, getVariantStock, type SortKey } from "@/lib/catalog";
+import { ShopFilters, sortSizes } from "@/components/shop-filters";
 import { cn } from "@/lib/utils";
 import { getDept } from "@/lib/department-server";
 import { DEPT_LABEL } from "@/lib/department";
 
 export const metadata: Metadata = { title: "Shop" };
 
-type SP = Promise<{ category?: string; collection?: string; q?: string; sort?: string }>;
+type SP = Promise<{ category?: string; collection?: string; q?: string; sort?: string; size?: string | string[]; color?: string | string[]; min?: string; max?: string }>;
+const list = (v?: string | string[]) => (Array.isArray(v) ? v : v ? [v] : []).flatMap((x) => x.split(",")).map((x) => x.trim()).filter(Boolean).slice(0, 20);
+const num = (v?: string) => { const n = Number(v); return v && Number.isFinite(n) && n >= 0 ? n : undefined; };
 
 export default async function ShopPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const sort = (["new", "price-asc", "price-desc"].includes(sp.sort ?? "") ? sp.sort : "new") as SortKey;
+  const sort = (["new", "price-asc", "price-desc", "best"].includes(sp.sort ?? "") ? sp.sort : "new") as SortKey;
+  const fState = { sizes: list(sp.size), colors: list(sp.color), min: num(sp.min), max: num(sp.max) };
   const [theme, dept] = await Promise.all([getTheme(), getDept()]);
-  const [products, categories, collections, availability] = await Promise.all([
-    getProducts({ category: sp.category, collection: sp.collection, q: sp.q, sort, dept }),
+  const [allProducts, categories, collections, availability, variantStock, salesRank] = await Promise.all([
+    getProducts({ category: sp.category, collection: sp.collection, q: sp.q, sort: sort === "best" ? "new" : sort, dept }),
     getCategories(),
     getCollections(dept),
     getCatalogAvailability(),
+    getVariantStock(),
+    sort === "best" ? getSalesRank() : Promise.resolve({} as Record<string, number>),
   ]);
+  // Filter options come from the products in view; sizes only count when in stock.
+  const inView = new Set(allProducts.map((p) => p.id));
+  const stockInView = variantStock.filter((v) => inView.has(v.product_id));
+  const sizeOptions = sortSizes([...new Set(stockInView.filter((v) => v.size && v.available > 0).map((v) => v.size!))]);
+  const colorOptions = [...new Map(stockInView.filter((v) => v.color).map((v) => [v.color!, { name: v.color!, hex: v.color_hex }])).values()];
+  const prices = allProducts.map((p) => p.price_pesewas / 100);
+  const priceRange: [number, number] = prices.length ? [Math.floor(Math.min(...prices)), Math.ceil(Math.max(...prices))] : [0, 0];
+  let products = allProducts.filter((p) => {
+    const vs = stockInView.filter((v) => v.product_id === p.id);
+    if (fState.sizes.length && !vs.some((v) => v.size && fState.sizes.includes(v.size) && v.available > 0 && (!fState.colors.length || fState.colors.includes(v.color ?? "")))) return false;
+    if (fState.colors.length && !vs.some((v) => fState.colors.includes(v.color ?? ""))) return false;
+    if (fState.min != null && p.price_pesewas < fState.min * 100) return false;
+    if (fState.max != null && p.price_pesewas > fState.max * 100) return false;
+    return true;
+  });
+  if (sort === "best") products = [...products].sort((a, b) => (salesRank[b.id] ?? 0) - (salesRank[a.id] ?? 0));
 
   const href = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
-    const merged = { ...sp, ...patch };
-    Object.entries(merged).forEach(([k, v]) => v && next.set(k, v));
+    const merged: Record<string, string | string[] | undefined> = { ...sp, ...patch };
+    Object.entries(merged).forEach(([k, v]) => (Array.isArray(v) ? v : v ? [v] : []).forEach((x) => next.append(k, x)));
     const s = next.toString();
     return s ? `/shop?${s}` : "/shop";
   };
@@ -53,9 +75,12 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
             </Link>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <ShopFilters sizes={sizeOptions} colors={colorOptions} state={fState} priceRange={priceRange}
+            keep={{ category: sp.category, collection: sp.collection, q: sp.q, sort: sp.sort }}
+            clearHref={href({ size: undefined, color: undefined, min: undefined, max: undefined })} />
           <span className="text-muted">Sort</span>
-          {([["new", "Newest"], ["price-asc", "Price ↑"], ["price-desc", "Price ↓"]] as const).map(([k, label]) => (
+          {([["new", "Newest"], ["best", "Best selling"], ["price-asc", "Price ↑"], ["price-desc", "Price ↓"]] as const).map(([k, label]) => (
             <Link key={k} href={href({ sort: k })} className={cn(sort === k ? "font-semibold underline underline-offset-4" : "text-muted")}>{label}</Link>
           ))}
         </div>
@@ -63,7 +88,8 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
 
       {products.length ? (
         <>
-          <p className="mb-4 text-xs text-muted">{products.length} {products.length === 1 ? "item" : "items"}</p>
+          <p className="mb-4 text-xs text-muted">{products.length} {products.length === 1 ? "item" : "items"}
+            {[...fState.sizes.map((x) => `Size ${x}`), ...fState.colors, fState.min != null ? `From GH₵${fState.min}` : "", fState.max != null ? `Up to GH₵${fState.max}` : ""].filter(Boolean).map((t) => <span key={t} className="ml-2 rounded-full bg-paper px-2 py-0.5 font-medium text-ink">{t}</span>)}</p>
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
             {products.map((p, i) => <ProductCard key={p.id} product={p} available={availability[p.id]} priority={i < 4} />)}
           </div>
@@ -71,7 +97,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
       ) : (
         <div className="card p-12 text-center">
           <p className="font-semibold">Nothing here yet</p>
-          <p className="mt-1 text-sm text-muted">Try another category or search term.</p>
+          <p className="mt-1 text-sm text-muted">{fState.sizes.length || fState.colors.length || fState.min != null || fState.max != null ? "No pieces match these filters. Try fewer filters." : "Try another category or search term."}</p>
           <Link href="/shop" className="btn-outline mt-6">Clear filters</Link>
         </div>
       )}

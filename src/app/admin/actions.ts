@@ -1,4 +1,5 @@
 "use server";
+import { kickEmails } from "@/lib/emails/kick";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -319,6 +320,7 @@ export async function receiveItem(_: ActionResult, fd: FormData): Promise<Action
 export async function changeOrderStatus(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const { sb } = await requireStaff({ perm: "orders" });
   const id = str(fd, "order_id");
+  kickEmails();
   const { error } = await sb.rpc("update_order_status", {
     p_order_id: id,
     p_status: str(fd, "status") as OrderStatus,
@@ -408,6 +410,7 @@ export async function savePickupPoint(_: ActionResult, fd: FormData): Promise<Ac
 export async function recordCodPayment(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const { sb } = await requireStaff({ perm: "orders" });
   const id = str(fd, "order_id");
+  kickEmails();
   const { error } = await sb.rpc("record_cod_payment", { p_order_id: id, p_channel: str(fd, "channel") || "cash", p_note: optional(fd, "note") });
   if (error) return { error: dbError(error.message) };
   revalidatePath(`/admin/orders/${id}`);

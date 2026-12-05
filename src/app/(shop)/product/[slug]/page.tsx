@@ -3,7 +3,8 @@ import { getTheme } from "@/lib/site";
 import { getDept } from "@/lib/department-server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getAvailability, getProductBySlug, getProducts, getRecommendations, getVariantAvailability } from "@/lib/catalog";
+import { getAvailability, getProductBySlug, getProductReviews, getProducts, getRecommendations, getVariantAvailability } from "@/lib/catalog";
+import { ProductReviews } from "@/components/product-reviews";
 import { toUpsellItem } from "@/lib/upsell";
 import { QuickAddCard } from "@/components/quick-add";
 import { ProductDetail } from "./product-detail";
@@ -26,15 +27,24 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
+function fitConsensus(r: { runs_small: number; true_to_size: number; runs_large: number }): "small" | "true" | "large" | null {
+  const votes = r.runs_small + r.true_to_size + r.runs_large;
+  if (votes < 3) return null;
+  if (r.runs_small / votes >= 0.5) return "small";
+  if (r.runs_large / votes >= 0.5) return "large";
+  return "true";
+}
+
 export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
   const [theme, dept] = await Promise.all([getTheme(), getDept()]);
-  const [availability, related, recs] = await Promise.all([
+  const [availability, related, recs, { rating, reviews }] = await Promise.all([
     getAvailability(product.id),
     product.category_id ? getProducts({ category: product.categories?.slug, limit: 5, dept }) : Promise.resolve([]),
     getRecommendations([product.id], 4, dept),
+    getProductReviews(product.id),
   ]);
   const recAvailability = await getVariantAvailability(recs.map((r) => r.id));
   const completeTheLook = recs.map((r) => toUpsellItem(r, recAvailability)).filter((i) => i.variants.some((v) => v.available > 0));
@@ -55,6 +65,10 @@ export default async function ProductPage({ params }: { params: Params }) {
       availability: totalAvailable > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       url: `${env.siteUrl}/product/${product.slug}`,
     },
+    ...(rating ? {
+      aggregateRating: { "@type": "AggregateRating", ratingValue: Number(rating.average), reviewCount: rating.total },
+      review: reviews.slice(0, 5).map((r) => ({ "@type": "Review", reviewRating: { "@type": "Rating", ratingValue: r.rating }, author: { "@type": "Person", name: r.author_name }, reviewBody: r.body ?? undefined, datePublished: r.created_at.slice(0, 10) })),
+    } : {}),
   };
 
   return (
@@ -64,7 +78,8 @@ export default async function ProductPage({ params }: { params: Params }) {
         {product.categories && <> / <Link href={`/shop?category=${product.categories.slug}`} className="hover:text-ink">{product.categories.name}</Link></>}
         {" / "}<span className="text-ink">{product.name}</span>
       </nav>
-      <ProductDetail product={product} availability={availability} />
+      <ProductDetail product={product} availability={availability} rating={rating ? { average: Number(rating.average), total: rating.total, fit: fitConsensus(rating) } : null} />
+      <ProductReviews rating={rating} reviews={reviews} />
       {completeTheLook.length > 0 && (
         <section className="mt-20 rounded-3xl bg-paper p-6 sm:p-10">
           <p className="eyebrow">{theme.text.completeTheLook}</p>

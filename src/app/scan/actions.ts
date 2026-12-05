@@ -1,4 +1,5 @@
 "use server";
+import { kickEmails } from "@/lib/emails/kick";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/admin";
 import type { Permission } from "@/lib/permissions";
@@ -75,6 +76,7 @@ export interface SaleInput {
 }
 
 export async function createSale(input: SaleInput) {
+  kickEmails();
   const res = await run<{ id: string; order_number: string; total_pesewas: number; status: string }>(["sales"], (sb) =>
     sb.rpc("create_offline_order", {
       p_items: input.items.filter((i) => i.quantity > 0),
@@ -121,12 +123,14 @@ export async function packReset(orderId: string) {
 }
 
 export async function setScanStatus(orderId: string, status: "packed" | "shipped" | "delivered", courier?: string, tracking?: string) {
+  kickEmails();
   const res = await run(["scanner", "orders"], (sb) => sb.rpc("scanner_set_status", { p_order_id: orderId, p_status: status, p_courier: courier ?? null, p_tracking: tracking ?? null }));
   if (res.ok) revalidatePath("/admin/orders");
   return res;
 }
 
 export async function collectPayment(orderId: string, channel: "cash" | "mobile_money" | "card") {
+  kickEmails();
   const res = await run(["scanner", "orders"], (sb) => sb.rpc("record_cod_payment", { p_order_id: orderId, p_channel: channel, p_note: "Collected (scanner)" }));
   if (res.ok) revalidatePath("/admin/orders");
   return res;

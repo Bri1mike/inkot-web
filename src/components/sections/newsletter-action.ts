@@ -19,6 +19,7 @@ export async function subscribeNewsletter(raw: string, source: string): Promise<
   const { data: sub } = await sb.from("newsletter_subscribers").select("id, welcome_code_id, unsubscribed_at").eq("email", email).maybeSingle();
   if (!sub) return { ok: false, error: "Couldn't sign you up. Please try again." };
   if (sub.unsubscribed_at) await sb.from("newsletter_subscribers").update({ unsubscribed_at: null }).eq("id", sub.id);
+  await sb.from("email_optouts").delete().eq("email", email);
   if (sub.welcome_code_id) {
     return { ok: true, message: "You're already on the list. Check your inbox (and spam folder) for your welcome code." };
   }
