@@ -86,14 +86,19 @@ export async function sendWelcome(subscriberId: string): Promise<"sent" | "skipp
   const sb = createAdminClient();
   const { data: sub } = await sb.from("newsletter_subscribers").select("id, email, unsubscribed_at").eq("id", subscriberId).maybeSingle();
   if (!sub?.email || sub.unsubscribed_at) return "no_offer";
+  // 1. The code is created first, so a Brevo problem never loses it.
+  const { data: code, error } = await sb.rpc("issue_welcome_code", { p_subscriber_id: sub.id });
+  if (error) { console.error("welcome code", error.message); return "failed"; }
+  // 2. Joining the promotions list is best-effort and retried later.
   try {
     const marketing = await addToMarketingList(sub.email);
     if (!marketing.skipped) await sb.from("newsletter_subscribers").update({ email_synced_at: new Date().toISOString() }).eq("id", sub.id);
-    const { data: code, error } = await sb.rpc("issue_welcome_code", { p_subscriber_id: sub.id });
-    if (error) throw new Error(error.message);
-    if (!code) return "no_offer";
-    const c = code as { code: string; percent: number; min_subtotal_pesewas: number; ends_at: string | null; used: boolean };
-    if (c.used) return "no_offer";
+  } catch (e) { console.error("brevo list", e instanceof Error ? e.message : e); }
+  if (!code) return "no_offer";
+  const c = code as { code: string; percent: number; min_subtotal_pesewas: number; ends_at: string | null; used: boolean };
+  if (c.used) return "no_offer";
+  // 3. The email itself.
+  try {
     const mail = welcomeEmail({ email: sub.email, code: c.code, percent: c.percent, minSubtotal: c.min_subtotal_pesewas, endsAt: c.ends_at });
     const r = await sendEmail({ to: sub.email, subject: mail.subject, html: mail.html, text: mail.text, tags: ["welcome"], unsubscribeUrl: mail.unsub });
     if (r.skipped) return "skipped";

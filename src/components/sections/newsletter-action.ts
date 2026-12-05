@@ -24,7 +24,7 @@ export async function subscribeNewsletter(raw: string, source: string): Promise<
   }
   const { data: s } = await sb.from("store_settings").select("welcome_enabled, welcome_percent").limit(1).maybeSingle();
   const result = await sendWelcome(sub.id);
-  if (result === "sent" || (result === "skipped" && s?.welcome_enabled)) {
+  if (result === "sent" || ((result === "skipped" || result === "failed") && s?.welcome_enabled)) {
     return { ok: true, message: `You're in! Your ${s?.welcome_percent ?? 10}% welcome code is on its way to ${email}.` };
   }
   return { ok: true, message: "You're in! Look out for new drops and offers in your inbox." };
