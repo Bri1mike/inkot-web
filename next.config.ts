@@ -7,6 +7,18 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "60mb" }, // product video uploads from the admin
   },
+  async redirects() {
+    return [
+      { source: "/help/delivery", destination: "/pages/shipping-policy", permanent: true },
+      { source: "/help/returns", destination: "/pages/return-policy", permanent: true },
+      { source: "/help/terms", destination: "/pages/terms-and-conditions", permanent: true },
+      { source: "/help/privacy", destination: "/pages/privacy-policy", permanent: true },
+      { source: "/help/about", destination: "/pages/about", permanent: true },
+      { source: "/contact", destination: "/pages/contact", permanent: true },
+      { source: "/faqs", destination: "/pages/faqs", permanent: true },
+      { source: "/faq", destination: "/pages/faqs", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

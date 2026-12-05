@@ -20,6 +20,7 @@ export function mergeTheme(saved: Partial<Theme> | null | undefined): Theme {
     buttons: { ...d.buttons, ...(s.buttons ?? {}) },
     announcement: { ...d.announcement, ...(s.announcement ?? {}) },
     footer: { ...d.footer, ...(s.footer ?? {}) },
+    contact: { ...d.contact, ...(s.contact ?? {}) },
     social: { ...d.social, ...(s.social ?? {}) },
     text: { ...d.text, ...(s.text ?? {}) },
     seo: { ...d.seo, ...(s.seo ?? {}) },
@@ -33,6 +34,13 @@ export const getTheme = cache(async (): Promise<Theme> => {
   return mergeTheme(data?.theme as Partial<Theme> | undefined);
 });
 
+/** Swap {{email}}, {{phone}}, {{whatsapp}}, {{hours}} and {{location}} in page text for the saved contact details. */
+export function fillContactTokens(sections: Section[], contact: Theme["contact"]): Section[] {
+  const json = JSON.stringify(sections).replace(/\{\{\s*(email|phone|whatsapp|hours|location)\s*\}\}/g,
+    (_, k: keyof Theme["contact"]) => JSON.stringify(contact[k] ?? "").slice(1, -1));
+  return JSON.parse(json) as Section[];
+}
+
 /** Published page, or the saved draft when a designer previews it. */
 export async function getSitePage(slug: string, preview = false): Promise<{ page: SitePage; sections: Section[] } | null> {
   if (!isSupabaseConfigured()) return null;
@@ -44,14 +52,16 @@ export async function getSitePage(slug: string, preview = false): Promise<{ page
       if (data) {
         const { page_drafts, ...page } = data as SitePage & { page_drafts: { sections: Section[] } | { sections: Section[] }[] | null };
         const draft = Array.isArray(page_drafts) ? page_drafts[0] : page_drafts;
-        return { page, sections: (draft?.sections ?? page.sections ?? []).filter((s) => s.enabled !== false) };
+        const theme = await getTheme();
+        return { page, sections: fillContactTokens((draft?.sections ?? page.sections ?? []).filter((s) => s.enabled !== false), theme.contact) };
       }
     }
   }
   const { data } = await createPublicClient().from("pages").select("*").eq("slug", slug).eq("status", "published").maybeSingle();
   if (!data) return null;
   const page = data as SitePage;
-  return { page, sections: (page.sections ?? []).filter((s) => s.enabled !== false) };
+  const theme = await getTheme();
+  return { page, sections: fillContactTokens((page.sections ?? []).filter((s) => s.enabled !== false), theme.contact) };
 }
 
 const hexOk = (v: string, fb: string) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : fb);

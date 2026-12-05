@@ -63,6 +63,7 @@ function sanitizeTheme(input: Theme): Theme {
         links: (c.links ?? []).slice(0, 12).map((l) => ({ label: clip(l.label, 60), href: safeHref(l.href) })).filter((l) => l.label),
       })),
     },
+    contact: Object.fromEntries(Object.keys(d.contact).map((k) => [k, clip((t.contact as Record<string, string> | undefined)?.[k], 200).trim()])) as Theme["contact"],
     social: Object.fromEntries(Object.keys(d.social).map((k) => [k, clip((t.social as Record<string, string>)[k], 200).trim()])) as Theme["social"],
     text: Object.fromEntries(Object.keys(d.text).map((k) => [k, clip((t.text as Record<string, string>)[k], 200) || (d.text as Record<string, string>)[k]])) as Theme["text"],
     seo: { title: clip(t.seo.title, 120) || d.seo.title, description: clip(t.seo.description, 320) },

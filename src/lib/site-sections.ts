@@ -90,7 +90,7 @@ export const SECTION_DEFS: SectionDef[] = [
     defaults: { background: "white", items: [
       { icon: "truck", title: "Fast delivery", text: "Delivered across Ghana." },
       { icon: "wallet", title: "Pay with MoMo", text: "Mobile Money or card." },
-      { icon: "refresh", title: "Easy returns", text: "Swap sizes within 7 days." } ] },
+      { icon: "refresh", title: "Easy returns", text: "Swap sizes within 3 days." } ] },
     fields: [
       BG,
       { key: "items", label: "Items", type: "list", itemLabel: "Item", max: 6, fields: [
@@ -158,7 +158,7 @@ export const SECTION_DEFS: SectionDef[] = [
     fields: [
       { key: "eyebrow", label: "Small text above heading", type: "text" },
       { key: "heading", label: "Heading", type: "text" },
-      { key: "text", label: "Text", type: "textarea", help: "Empty line = new paragraph. **bold**, [link text](/url) and lines starting with “- ” for bullets." },
+      { key: "text", label: "Text", type: "textarea", help: "Empty line = new paragraph. **bold**, [link text](/url), “- ” for bullets, “1. ” for numbered steps, “## ” for a sub-heading. {{email}}, {{phone}}, {{whatsapp}} and {{hours}} show your saved contact details." },
       ALIGN,
       { key: "width", label: "Width", type: "select", options: [{ value: "narrow", label: "Narrow (easy reading)" }, { value: "wide", label: "Wide" }] },
       BG,
@@ -271,7 +271,7 @@ export const SECTION_DEFS: SectionDef[] = [
     defaults: { heading: "", background: "white", align: "center", items: [
       { icon: "truck", imageUrl: "", title: "Nationwide delivery", text: "Accra to Tamale, tracked to your door.", linkLabel: "", href: "" },
       { icon: "wallet", imageUrl: "", title: "Pay your way", text: "MoMo, card or cash on delivery.", linkLabel: "", href: "" },
-      { icon: "refresh", imageUrl: "", title: "Easy exchanges", text: "Swap sizes within 7 days.", linkLabel: "", href: "" } ] },
+      { icon: "refresh", imageUrl: "", title: "Easy exchanges", text: "Swap sizes within 3 days.", linkLabel: "", href: "" } ] },
     fields: [
       { key: "heading", label: "Heading (optional)", type: "text" }, BG, ALIGN,
       { key: "items", label: "Columns", type: "list", itemLabel: "Column", max: 4, fields: [
@@ -322,6 +322,33 @@ export const SECTION_DEFS: SectionDef[] = [
     type: "order_tracking", group: "Content", icon: "truck", label: "Order tracking", description: "Let customers look up their order",
     defaults: { heading: "Track your order", text: "Enter your order number and the phone or email you used.", background: "primary" },
     fields: [{ key: "heading", label: "Heading", type: "text" }, { key: "text", label: "Text", type: "textarea" }, BG],
+  },
+  {
+    type: "contact", group: "Content", icon: "mail", label: "Contact", description: "WhatsApp, phone, email and hours, with a message form",
+    defaults: { eyebrow: "Contact", heading: "We'd love to *hear from you.*", text: "Questions about an order, sizing or a return? Send us a message and a real person will reply.",
+      whatsapp: "{{whatsapp}}", phone: "{{phone}}", email: "{{email}}", hours: "{{hours}}", hoursNote: "We reply to messages within these hours.",
+      note: "", showForm: true, formHeading: "Send us a message", formText: "", buttonLabel: "Send message", successText: "Thanks! We'll get back to you soon." },
+    fields: [
+      { key: "eyebrow", label: "Small text above heading", type: "text" },
+      { key: "heading", label: "Heading", type: "text" },
+      { key: "text", label: "Intro", type: "textarea" },
+      { key: "whatsapp", label: "WhatsApp number", type: "text", help: "{{whatsapp}} uses the number saved in Theme → Contact details." },
+      { key: "phone", label: "Phone number", type: "text", help: "{{phone}} uses the saved number. Clear it to hide." },
+      { key: "email", label: "Email", type: "text", help: "{{email}} uses the saved email." },
+      { key: "hours", label: "Opening hours", type: "text" },
+      { key: "hoursNote", label: "Text under opening hours", type: "text" },
+      { key: "note", label: "Extra note under the cards", type: "textarea" },
+      { key: "showForm", label: "Show message form", type: "toggle" },
+      { key: "formHeading", label: "Form heading", type: "text" },
+      { key: "formText", label: "Form text", type: "text" },
+      { key: "buttonLabel", label: "Button text", type: "text" },
+      { key: "successText", label: "Message after sending", type: "text" },
+    ],
+  },
+  {
+    type: "delivery_rates", group: "Content", icon: "truck", label: "Delivery prices", description: "Table of your delivery areas, fees and times — always up to date",
+    defaults: { heading: "Delivery prices", text: "" },
+    fields: [{ key: "heading", label: "Heading", type: "text" }, { key: "text", label: "Text above the table", type: "textarea", help: "Areas and fees come from Settings → Delivery zones." }],
   },
   {
     type: "departments", group: "Layout", icon: "split", label: "Women | Men chooser", description: "Two big panels that send shoppers to the Women or Men section",

@@ -15,6 +15,7 @@ export interface Theme {
   announcement: { enabled: boolean; text: string; href: string };
   nav: NavLink[];
   footer: { tagline: string; columns: FooterColumn[]; bottomText: string };
+  contact: { email: string; phone: string; whatsapp: string; hours: string; location: string };
   social: { instagram: string; tiktok: string; facebook: string; x: string; youtube: string; whatsapp: string };
   text: Record<TextKey, string>;
   seo: { title: string; description: string };
@@ -46,7 +47,8 @@ export type SectionType =
   | "hero" | "features" | "product_grid" | "collections" | "image_text" | "banner"
   | "rich_text" | "video" | "testimonials" | "faq" | "spacer"
   | "product_carousel" | "collection_tabs" | "featured_product" | "gallery" | "columns"
-  | "countdown" | "newsletter" | "logos" | "order_tracking" | "departments";
+  | "countdown" | "newsletter" | "logos" | "order_tracking" | "departments"
+  | "contact" | "delivery_rates";
 
 export interface Section {
   id: string;

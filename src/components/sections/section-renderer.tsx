@@ -2,11 +2,12 @@ import { cache } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowRight, Clock, Eye, Gift, Heart, Leaf, Phone, RefreshCw, Ruler, ShieldCheck, Sparkles, Star, Tag, Truck, Wallet,
+  ArrowRight, Clock, Eye, Gift, Heart, Leaf, Mail, MessageCircle, Phone, RefreshCw, Ruler, ShieldCheck, Sparkles, Star, Tag, Truck, Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
-import { getCatalogAvailability, getCollections, getProductBySlug, getProducts } from "@/lib/catalog";
+import { getCatalogAvailability, getCollections, getDeliveryZones, getProductBySlug, getProducts, getStoreSettings } from "@/lib/catalog";
+import { ContactForm } from "./contact-form";
 import { formatGHS } from "@/lib/money";
 import type { SectionStyle } from "@/lib/site-sections";
 import { TrackForm } from "@/app/(shop)/track/track-form";
@@ -259,12 +260,14 @@ function Banner({ s }: { s: S }) {
 /** Tiny, safe markdown: paragraphs, **bold**, [links](/url) and "- " bullets. */
 function inline(text: string, key: string) {
   const out: React.ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g;
+  const re = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\)|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
   let last = 0; let m: RegExpExecArray | null; let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const tok = m[0];
     if (tok.startsWith("**")) out.push(<strong key={`${key}-${i++}`}>{tok.slice(2, -2)}</strong>);
+    else if (tok.startsWith("*")) out.push(<em key={`${key}-${i++}`}>{tok.slice(1, -1)}</em>);
+    else if (!tok.startsWith("[")) out.push(<a key={`${key}-${i++}`} href={`mailto:${tok}`} className="underline underline-offset-4">{tok}</a>);
     else {
       const [, label, href] = tok.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/)!;
       const safe = /^(\/|https?:\/\/|mailto:|tel:)/.test(href) ? href : "#";
@@ -282,6 +285,12 @@ export function Prose({ text, muted }: { text: string; muted?: boolean }) {
     <div className={cn("space-y-4 leading-relaxed", muted && "opacity-80")}>
       {blocks.map((b, bi) => {
         const lines = b.split("\n");
+        if (lines.length === 1 && /^#{2,3}\s+/.test(lines[0])) {
+          return <h3 key={bi} className="!mt-8 font-display text-lg font-bold opacity-100">{inline(lines[0].replace(/^#{2,3}\s+/, ""), `${bi}`)}</h3>;
+        }
+        if (/^\d+[.)]\s+/.test(lines[0]) && lines.every((l) => /^\s*\d+[.)]\s+/.test(l))) {
+          return <ol key={bi} className="list-decimal space-y-1 pl-5">{lines.map((l, li) => <li key={li}>{inline(l.replace(/^\s*\d+[.)]\s+/, ""), `${bi}-${li}`)}</li>)}</ol>;
+        }
         if (lines.every((l) => /^\s*[-•]\s+/.test(l))) {
           return <ul key={bi} className="list-disc space-y-1 pl-5">{lines.map((l, li) => <li key={li}>{inline(l.replace(/^\s*[-•]\s+/, ""), `${bi}-${li}`)}</li>)}</ul>;
         }
@@ -600,6 +609,90 @@ function OrderTracking({ s }: { s: S }) {
 }
 
 
+// ----------------------------------------------------------------- contact
+function waLink(n: string) {
+  const d = n.replace(/\D/g, "");
+  if (d.length < 9) return null;
+  return `https://wa.me/${d.startsWith("0") ? "233" + d.slice(1) : d}`;
+}
+
+function ContactSection({ s }: { s: S }) {
+  const whatsapp = str(s, "whatsapp"), phone = str(s, "phone"), email = str(s, "email"), hours = str(s, "hours");
+  const wa = waLink(whatsapp);
+  const cards = [
+    whatsapp || phone ? { icon: MessageCircle, title: "WhatsApp & phone", text: "Fastest for sizing, orders and delivery questions.",
+      lines: [whatsapp && { label: whatsapp, href: wa }, phone && phone !== whatsapp && { label: phone, href: `tel:${phone.replace(/[^\d+]/g, "")}` }] } : null,
+    email ? { icon: Mail, title: "Email", text: "For orders, returns, refunds and business enquiries.", lines: [{ label: email, href: `mailto:${email}` }] } : null,
+    hours ? { icon: Clock, title: "Opening hours", text: str(s, "hoursNote", "We reply to messages within these hours."), lines: [{ label: hours, href: null }] } : null,
+  ].filter(Boolean) as { icon: LucideIcon; title: string; text: string; lines: ({ label: string; href: string | null } | false | "")[] }[];
+  return (
+    <section className="container-x py-14">
+      <div className="max-w-2xl">
+        {str(s, "eyebrow") && <p className="eyebrow mb-2">{str(s, "eyebrow")}</p>}
+        {str(s, "heading") && <h1 className="h-display text-4xl sm:text-5xl"><Accent text={str(s, "heading")} /></h1>}
+        {str(s, "text") && <p className="mt-4 text-muted">{str(s, "text")}</p>}
+      </div>
+      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="space-y-4">
+          {cards.map((c) => (
+            <div key={c.title} className="card flex gap-4 bg-paper p-5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-flame/10 text-flame"><c.icon className="size-5" aria-hidden /></span>
+              <div className="min-w-0">
+                <p className="font-semibold">{c.title}</p>
+                <p className="mt-0.5 text-sm text-muted">{c.text}</p>
+                {c.lines.filter(Boolean).map((l) => l && (
+                  <p key={l.label} className="mt-2 break-words font-semibold">{l.href ? <a href={l.href} className="underline decoration-flame/40 underline-offset-4 hover:decoration-flame" target={l.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">{l.label}</a> : l.label}</p>
+                ))}
+              </div>
+            </div>
+          ))}
+          {str(s, "note") && <div className="rounded-2xl border border-line p-5 text-sm text-muted"><Prose text={str(s, "note")} /></div>}
+        </div>
+        {s.showForm !== false && (
+          <div className="card border border-line p-6 sm:p-8">
+            <h2 className="font-display text-2xl font-bold">{str(s, "formHeading", "Send us a message")}</h2>
+            {str(s, "formText") && <p className="mt-1 text-sm text-muted">{str(s, "formText")}</p>}
+            <div className="mt-6"><ContactForm buttonLabel={str(s, "buttonLabel", "Send message")} successText={str(s, "successText", "Thanks! We'll get back to you soon.")} /></div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ----------------------------------------------------------------- delivery rates (live from delivery zones)
+async function DeliveryRates({ s }: { s: S }) {
+  const [zones, settings] = await Promise.all([getDeliveryZones(), getStoreSettings()]);
+  return (
+    <section className="py-10">
+      <div className="container-x max-w-3xl">
+        {str(s, "heading") && <h2 className="h-display mb-4 text-2xl sm:text-3xl"><Accent text={str(s, "heading")} /></h2>}
+        {str(s, "text") && <div className="mb-6"><Prose text={str(s, "text")} muted /></div>}
+        <div className="overflow-x-auto rounded-2xl border border-line">
+          <table className="w-full min-w-[480px] text-left text-sm">
+            <thead className="bg-paper"><tr><th className="px-4 py-3 font-semibold">Area</th><th className="px-4 py-3 font-semibold">Delivery fee</th><th className="px-4 py-3 font-semibold">Usually arrives</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {zones.map((z) => (
+                <tr key={z.id}>
+                  <td className="px-4 py-3"><span className="font-semibold">{z.name}</span>{z.description && <span className="block text-xs text-muted">{z.description}</span>}</td>
+                  <td className="px-4 py-3">{formatGHS(z.fee_pesewas)}</td>
+                  <td className="px-4 py-3">{z.eta_min_days === z.eta_max_days ? z.eta_min_days : `${z.eta_min_days}–${z.eta_max_days}`} working days</td>
+                </tr>
+              ))}
+              {!zones.length && <tr><td colSpan={3} className="px-4 py-6 text-center text-muted">Delivery prices are shown at checkout.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <ul className="mt-4 space-y-1 text-sm text-muted">
+          {settings.free_delivery_threshold_pesewas != null && <li>Free delivery on orders over <b className="text-ink">{formatGHS(settings.free_delivery_threshold_pesewas)}</b>.</li>}
+          {settings.pickup_enabled && <li>Prefer to collect? Choose <b className="text-ink">pickup</b> at checkout: it&apos;s free.</li>}
+          {settings.cod_enabled && <li>Pay on delivery is available{settings.cod_max_pesewas != null ? <> for orders up to <b className="text-ink">{formatGHS(settings.cod_max_pesewas)}</b></> : null}.</li>}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 // ----------------------------------------------------------------- departments (home page chooser)
 const DEPT_H: Record<string, string> = { medium: "min-h-[360px] md:min-h-[480px]", large: "min-h-[420px] md:min-h-[620px]", full: "min-h-[50svh] md:min-h-[calc(100svh-7rem)]" };
 
@@ -685,6 +778,8 @@ export async function SectionRenderer({ sections, edit = false, dept: d = null }
             case "logos": return <Logos s={s} />;
             case "order_tracking": return <OrderTracking s={s} />;
             case "departments": return <Departments s={s} />;
+            case "contact": return <ContactSection s={s} />;
+            case "delivery_rates": return <DeliveryRates s={s} />;
             default: return null;
           }
         })();

@@ -193,7 +193,7 @@ export default async function TrackOrderPage({ params, searchParams }: Props) {
           <div className="card p-5 text-sm">
             <p className="label">Need help?</p>
             {waLink ? <a href={waLink} target="_blank" rel="noreferrer" className="btn-primary btn-sm w-full"><MessageCircle className="size-4" />WhatsApp us</a>
-              : <Link href="/help/delivery" className="underline">Delivery help</Link>}
+              : <Link href="/pages/contact" className="underline">Contact us</Link>}
             {!final && <p className="mt-3 text-xs text-muted">This page updates automatically.</p>}
           </div>
         </aside>

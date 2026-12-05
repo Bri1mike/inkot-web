@@ -85,16 +85,24 @@
               "href": "/track"
             },
             {
+              "label": "FAQs",
+              "href": "/pages/faqs"
+            },
+            {
+              "label": "Shipping & delivery",
+              "href": "/pages/shipping-policy"
+            },
+            {
+              "label": "Returns & refunds",
+              "href": "/pages/return-policy"
+            },
+            {
               "label": "Size guide",
               "href": "/help/size-guide"
             },
             {
-              "label": "Delivery",
-              "href": "/help/delivery"
-            },
-            {
-              "label": "Returns & refunds",
-              "href": "/help/returns"
+              "label": "Contact us",
+              "href": "/pages/contact"
             }
           ]
         },
@@ -103,15 +111,15 @@
           "links": [
             {
               "label": "About KOTARE",
-              "href": "/help/about"
+              "href": "/pages/about"
             },
             {
-              "label": "Terms",
-              "href": "/help/terms"
+              "label": "Terms & conditions",
+              "href": "/pages/terms-and-conditions"
             },
             {
-              "label": "Privacy",
-              "href": "/help/privacy"
+              "label": "Privacy policy",
+              "href": "/pages/privacy-policy"
             }
           ]
         }
@@ -142,6 +150,13 @@
     "seo": {
       "title": "KOTARE — Style Within Reach",
       "description": "Affordable, contemporary fashion in Ghana. See every piece on video before you buy, pay with Mobile Money or card, and get it delivered nationwide."
+    },
+    "contact": {
+      "email": "hello@kotaregh.com",
+      "phone": "+233 20 000 0000",
+      "whatsapp": "+233 20 000 0000",
+      "hours": "Monday to Saturday, 9am – 6pm",
+      "location": ""
     }
   },
   "homeSections": [

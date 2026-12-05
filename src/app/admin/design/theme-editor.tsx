@@ -13,7 +13,7 @@ const TABS = [
   { key: "style", label: "Buttons & corners" },
   { key: "header", label: "Header & footer" },
   { key: "text", label: "Store text" },
-  { key: "seo", label: "SEO & social" },
+  { key: "seo", label: "SEO, contact & social" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -61,7 +61,7 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
   const dirty = useMemo(() => JSON.stringify(t) !== JSON.stringify(saved), [t, saved]);
 
   const set = <K extends keyof Theme>(k: K, v: Theme[K]) => { setMsg(null); setT((p) => ({ ...p, [k]: v })); };
-  const patch = <K extends "brand" | "colors" | "typography" | "buttons" | "announcement" | "footer" | "social" | "text" | "seo">(k: K, v: Partial<Theme[K]>) =>
+  const patch = <K extends "brand" | "colors" | "typography" | "buttons" | "announcement" | "footer" | "contact" | "social" | "text" | "seo">(k: K, v: Partial<Theme[K]>) =>
     { setMsg(null); setT((p) => ({ ...p, [k]: { ...(p[k] as object), ...v } })); };
 
   function save() {
@@ -236,6 +236,14 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
                   <p className="truncate text-[15px] text-[#1a0dab]">{t.seo.title}</p>
                   <p className="text-xs text-[#006621]">yourstore.com</p>
                   <p className="line-clamp-2 text-xs text-muted">{t.seo.description}</p>
+                </div>
+              </Panel>
+              <Panel title="Contact details" description="Used on the Contact page, FAQs and policies wherever {{email}}, {{phone}}, {{whatsapp}}, {{hours}} or {{location}} appears. Change them here once.">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(Object.keys(t.contact) as (keyof Theme["contact"])[]).map((k) => (
+                    <div key={k}><Label>{{ email: "Email", phone: "Phone", whatsapp: "WhatsApp number", hours: "Opening hours", location: "Location (leave empty if none)" }[k]}</Label>
+                      <input className={field} value={t.contact[k]} placeholder={{ email: "hello@yourbrand.com", phone: "+233 24 123 4567", whatsapp: "+233 24 123 4567", hours: "Monday to Saturday, 9am – 6pm", location: "Shop address" }[k]} onChange={(e) => patch("contact", { [k]: e.target.value } as Partial<Theme["contact"]>)} /></div>
+                  ))}
                 </div>
               </Panel>
               <Panel title="Social links" description="Shown in the footer. Use a handle (@kotare) or a full link. WhatsApp: number with country code.">

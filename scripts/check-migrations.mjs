@@ -216,7 +216,7 @@ const dr = await one(`select d.updated_by = $1 mine from page_drafts d join page
 dr?.mine ? ok("drafts are saved separately and stamped with the designer") : fail(JSON.stringify(dr));
 await expectError(`delete from pages where slug = 'home'`, [], "cannot be deleted", "home page cannot be deleted");
 await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
-const pub = await one(`select count(*)::int n from pages where status = 'published' and kind <> 'department'`);
+const pub = await one(`select count(*)::int n from pages where status = 'published' and kind <> 'department' and slug not in ('contact','faqs','shipping-policy','return-policy','privacy-policy','terms-and-conditions','about')`);
 pub.n === 1 ? ok("new pages start as drafts") : fail("published " + pub.n);
 
 
@@ -264,6 +264,18 @@ await db.query(`update orders set order_number = 'KOT-' || substring(order_numbe
 const brandLeft = await one(`select count(*)::int n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosrc like '%INKOT%'`);
 const siteLeft = await one(`select (select count(*) from site_settings where theme::text like '%INKOT%') + (select count(*) from pages where sections::text like '%INKOT%') + (select count(*) from collections where name like '%INKOT%') n`);
 brandLeft.n === 0 && Number(siteLeft.n) === 0 ? ok("no INKOT left in functions, theme, pages or collections") : fail(JSON.stringify([brandLeft, siteLeft]));
+// Store pages and contact form
+const pg = await one(`select count(*)::int n from pages where status = 'published' and slug in ('contact','faqs','shipping-policy','return-policy','privacy-policy','terms-and-conditions','about')`);
+pg.n === 7 ? ok("contact, FAQs, shipping, returns, privacy, terms and about pages are published") : fail(`pages ${pg.n}`);
+const cm = await one(`select submit_contact_message('Ama', 'Ama@Example.com', '0241234567', 'KOT-100001', 'Return or exchange', 'Hello there', 'test') id`);
+const cmRow = await one(`select email, status from contact_messages where id = $1`, [cm.id]);
+cmRow.email === "ama@example.com" && cmRow.status === "new" ? ok("contact form messages are saved") : fail(JSON.stringify(cmRow));
+for (let k = 0; k < 4; k++) await db.query(`select submit_contact_message('Ama', 'ama@example.com', null, null, 'Payment', 'Again', null)`);
+let limited = false;
+try { await db.query(`select submit_contact_message('Ama', 'ama@example.com', null, null, 'Payment', 'Sixth', null)`); } catch (e) { limited = /TOO_MANY/.test(e.message); }
+limited ? ok("contact form is limited to 5 messages per email per hour") : fail("no contact rate limit");
+const thm = await one(`select theme->'contact'->>'email' e, jsonb_array_length(theme->'footer'->'columns'->1->'links') n from site_settings`);
+thm.e && thm.n === 6 ? ok("contact details and Help footer links saved in the theme") : fail(JSON.stringify(thm));
 const otherV = await one(`select sku from product_variants where id not in ($1, $2) limit 1`, [sv.id, sv2.id]);
 const wrongO = await one(`select pack_scan($1, $2) r`, [waO.id, otherV.sku]);
 wrongO.r.ok === false && wrongO.r.reason === "not_in_order" ? ok("wrong item is rejected while packing") : fail(JSON.stringify(wrongO.r));
