@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { previewDiscount } from "./discount-action";
+import { PROMO_STORAGE_KEY } from "@/lib/discounts";
 import Link from "next/link";
-import { Banknote, CreditCard, Loader2, Lock, MapPin, Store, Truck } from "lucide-react";
+import { Banknote, CreditCard, Loader2, Lock, MapPin, Store, Tag, Truck } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { ProductImage } from "@/components/product-image";
 import { FreeDeliveryBar } from "@/components/free-delivery-bar";
@@ -51,7 +53,41 @@ export function CheckoutForm({ zones, pickupPoints, settings, prefill }: {
   const zone = zones.find((z) => z.id === zoneId);
   const freeDelivery = method === "delivery" && settings.free_delivery_threshold_pesewas != null && subtotal >= settings.free_delivery_threshold_pesewas;
   const deliveryFee = method === "pickup" ? 0 : freeDelivery ? 0 : zone?.fee_pesewas ?? 0;
-  const total = subtotal + deliveryFee;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [promoInput, setPromoInput] = useState("");
+  const [promo, setPromo] = useState<{ code: string; amount: number } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+  const discount = promo ? Math.min(promo.amount, subtotal + deliveryFee) : 0;
+  const total = subtotal + deliveryFee - discount;
+
+  async function applyPromo(raw: string, quiet = false) {
+    const code = raw.trim().toUpperCase();
+    if (!code) return;
+    const fd = formRef.current ? new FormData(formRef.current) : null;
+    setPromoBusy(true); if (!quiet) setPromoError(null);
+    const r = await previewDiscount({ code, email: String(fd?.get("email") ?? ""), phone: String(fd?.get("phone") ?? ""), subtotal, delivery: deliveryFee });
+    setPromoBusy(false);
+    if (r.ok) { setPromo({ code: r.code, amount: r.amount }); setPromoInput(r.code); setPromoError(null); }
+    else { setPromo(null); if (!quiet) setPromoError(r.error); }
+  }
+  function removePromo() {
+    setPromo(null); setPromoInput(""); setPromoError(null);
+    try { localStorage.removeItem(PROMO_STORAGE_KEY); } catch { /* ignore */ }
+  }
+  // Fill in a code saved from an email link.
+  useEffect(() => {
+    if (!ready || !lines.length) return;
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(PROMO_STORAGE_KEY); } catch { /* ignore */ }
+    if (saved) { setPromoInput(saved); void applyPromo(saved, true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+  // Recalculate when the bag or delivery changes.
+  useEffect(() => {
+    if (promo) void applyPromo(promo.code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotal, deliveryFee]);
   const codOverLimit = settings.cod_max_pesewas != null && total > settings.cod_max_pesewas;
   const codAvailable = settings.cod_enabled && !codOverLimit;
 
@@ -75,7 +111,7 @@ export function CheckoutForm({ zones, pickupPoints, settings, prefill }: {
         body: JSON.stringify({
           items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
           deliveryMethod: method, zoneId: method === "delivery" ? zoneId : null, pickupPointId: method === "pickup" ? pickupId : null,
-          paymentMethod: pay, customer,
+          paymentMethod: pay, customer, discountCode: promo?.code ?? null,
         }),
       });
       const body = await res.json();
@@ -84,8 +120,10 @@ export function CheckoutForm({ zones, pickupPoints, settings, prefill }: {
           const line = lines.find((l) => l.variantId === body.variantId);
           if (line) remove(line.variantId);
         }
+        if (typeof body.code === "string" && body.code.startsWith("DISCOUNT_")) { setPromo(null); setPromoError(body.error); }
         throw new Error(body.error ?? "Something went wrong");
       }
+      try { localStorage.removeItem(PROMO_STORAGE_KEY); } catch { /* ignore */ }
       window.location.href = body.redirectUrl ?? body.authorizationUrl;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -106,7 +144,7 @@ export function CheckoutForm({ zones, pickupPoints, settings, prefill }: {
   const v = (k: string, fallback = "") => draft[k] ?? fallback;
 
   return (
-    <form key={Object.keys(draft).length ? "draft" : "empty"} onSubmit={onSubmit} className="grid gap-10 lg:grid-cols-[1fr_400px]">
+    <form ref={formRef} key={Object.keys(draft).length ? "draft" : "empty"} onSubmit={onSubmit} className="grid gap-10 lg:grid-cols-[1fr_400px]">
       <div className="space-y-10">
         <section>
           <h2 className="mb-4 font-display text-lg font-bold">1. Contact</h2>
@@ -211,10 +249,32 @@ export function CheckoutForm({ zones, pickupPoints, settings, prefill }: {
           ))}
         </ul>
         {method === "delivery" && <FreeDeliveryBar subtotal={subtotal} threshold={settings.free_delivery_threshold_pesewas} />}
+        <div className="border-t border-line pt-4">
+          {promo ? (
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5 text-sm">
+              <span className="flex items-center gap-2 font-semibold"><Tag className="size-4 text-flame" aria-hidden />{promo.code}</span>
+              <button type="button" onClick={removePromo} className="text-xs font-semibold text-muted underline hover:text-ink">Remove</button>
+            </div>
+          ) : (
+            <>
+              <label htmlFor="promo" className="label">Promo code</label>
+              <div className="flex gap-2">
+                <input id="promo" className="input flex-1 uppercase" placeholder="e.g. WELCOME-ABC123" autoComplete="off" value={promoInput}
+                  onChange={(e) => setPromoInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyPromo(promoInput); } }} />
+                <button type="button" className="btn-outline shrink-0" disabled={promoBusy || !promoInput.trim()} onClick={() => applyPromo(promoInput)}>
+                  {promoBusy ? <Loader2 className="size-4 animate-spin" /> : "Apply"}
+                </button>
+              </div>
+              {promoError && <p className="mt-2 text-xs text-danger" role="alert">{promoError}</p>}
+            </>
+          )}
+        </div>
         <div className="space-y-2 border-t border-line pt-4 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{formatGHS(subtotal)}</span></div>
           <div className="flex justify-between"><span>{method === "pickup" ? `Pickup${pickup ? ` · ${pickup.name}` : ""}` : "Delivery"}</span>
             <span>{deliveryFee === 0 ? "Free" : formatGHS(deliveryFee)}</span></div>
+          {discount > 0 && <div className="flex justify-between font-semibold text-flame"><span>Discount ({promo?.code})</span><span>−{formatGHS(discount)}</span></div>}
           <div className="flex justify-between border-t border-line pt-3 text-base font-bold"><span>Total</span><span>{formatGHS(total)}</span></div>
         </div>
         {error && <p className="rounded-xl bg-danger/10 p-3 text-sm text-danger" role="alert">{error}</p>}

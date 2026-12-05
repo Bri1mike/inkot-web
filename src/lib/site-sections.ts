@@ -296,7 +296,7 @@ export const SECTION_DEFS: SectionDef[] = [
   },
   {
     type: "newsletter", group: "Marketing", icon: "mail", label: "Newsletter signup", description: "Collect emails or WhatsApp numbers",
-    defaults: { heading: "Get first dibs on new drops", text: "Join the list for early access and members-only offers.", buttonLabel: "Join", collect: "email", successText: "You're on the list! 🎉", background: "soft" },
+    defaults: { heading: "Get 10% off your *first order*", text: "Join the KOTARE list for your welcome code, early access to new drops and members-only offers. Unsubscribe anytime.", buttonLabel: "Get my code", collect: "email", successText: "Welcome to KOTARE!", background: "soft" },
     fields: [
       { key: "heading", label: "Heading", type: "text" },
       { key: "text", label: "Text", type: "textarea" },

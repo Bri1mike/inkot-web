@@ -6,6 +6,7 @@ import { initializeTransaction } from "@/lib/paystack";
 import { env } from "@/lib/env";
 import { normaliseGhanaPhone } from "@/lib/utils";
 import type { Order } from "@/lib/types";
+import { discountMessage } from "@/lib/discounts";
 
 const schema = z.object({
   items: z.array(z.object({ variantId: z.string().uuid(), quantity: z.number().int().min(1).max(20) })).min(1).max(50),
@@ -13,6 +14,7 @@ const schema = z.object({
   zoneId: z.string().uuid().optional().nullable(),
   pickupPointId: z.string().uuid().optional().nullable(),
   paymentMethod: z.enum(["paystack", "cod"]).default("paystack"),
+  discountCode: z.string().trim().max(30).optional().nullable(),
   returnUrl: z.string().url().optional(), // mobile app deep link, must match APP_RETURN_URL_PREFIX
   customer: z.object({
     fullName: z.string().trim().min(2).max(120),
@@ -45,7 +47,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Please check your details and try again.", issues: parsed.error.flatten() }, { status: 400 });
   }
-  const { items, zoneId, customer, returnUrl, deliveryMethod, pickupPointId, paymentMethod } = parsed.data;
+  const { items, zoneId, customer, returnUrl, deliveryMethod, pickupPointId, paymentMethod, discountCode } = parsed.data;
   if (deliveryMethod === "delivery" && (customer.city.length < 2 || customer.addressLine.length < 4 || customer.region.length < 2)) {
     return NextResponse.json({ error: "Please complete your delivery address." }, { status: 400 });
   }
@@ -60,7 +62,7 @@ export async function POST(request: Request) {
   const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   const { data: auth } = bearer ? await admin.auth.getUser(bearer) : await (await createClient()).auth.getUser();
 
-  const { data: order, error } = await admin.rpc("place_order", {
+  const { data: order, error } = await admin.rpc("place_order_with_discount", {
     p_items: items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
     p_customer: {
       full_name: customer.fullName, email: customer.email, phone, region: customer.region, city: customer.city,
@@ -71,13 +73,15 @@ export async function POST(request: Request) {
     p_delivery_method: deliveryMethod,
     p_pickup_point_id: deliveryMethod === "pickup" ? pickupPointId ?? null : null,
     p_payment_method: paymentMethod,
+    p_discount_code: discountCode || null,
   });
 
   if (error || !order) {
     const code = error?.message.split(":")[0] ?? "";
     const variantId = error?.message.split(":")[1];
     console.error("place_order failed", error?.message);
-    return NextResponse.json({ error: FRIENDLY[code] ?? "We couldn't place your order. Please try again.", code, variantId }, { status: 409 });
+    const message = code.startsWith("DISCOUNT_") ? discountMessage(error?.message ?? "") : FRIENDLY[code];
+    return NextResponse.json({ error: message ?? "We couldn't place your order. Please try again.", code, variantId }, { status: 409 });
   }
 
   const o = order as Order;

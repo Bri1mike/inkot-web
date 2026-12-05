@@ -62,18 +62,18 @@ export function Countdown({ endsAt, endedText, dark }: { endsAt: string; endedTe
 
 export function NewsletterForm({ collect, buttonLabel, successText, source, dark }: { collect: string; buttonLabel: string; successText: string; source: string; dark?: boolean }) {
   const [value, setValue] = useState("");
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  if (done) return <p className="text-lg font-semibold">{successText}</p>;
+  if (done) return <div role="status"><p className="text-lg font-semibold">{successText}</p>{done !== successText && <p className="mt-1 text-sm opacity-80">{done}</p>}</div>;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); setError(null); start(async () => { const r = await subscribeNewsletter(value, source); if (r.ok) setDone(true); else setError(r.error); }); }}
+    <form onSubmit={(e) => { e.preventDefault(); setError(null); start(async () => { const r = await subscribeNewsletter(value, source); if (r.ok) setDone(r.message); else setError(r.error); }); }}
       className="mx-auto flex max-w-md flex-col gap-2 sm:flex-row">
       <input required value={value} onChange={(e) => setValue(e.target.value)} type={collect === "email" ? "email" : collect === "phone" ? "tel" : "text"}
         placeholder={collect === "email" ? "Your email" : collect === "phone" ? "WhatsApp number" : "Email or WhatsApp number"}
         className="input flex-1 text-ink" aria-label="Your contact" />
       <button disabled={pending} className={dark ? "btn bg-white text-ink" : "btn-accent"}>{pending && <Loader2 className="size-4 animate-spin" />}{buttonLabel || "Join"}</button>
-      {error && <p className="w-full text-sm text-flame sm:absolute sm:mt-12">{error}</p>}
+      {error && <p className="w-full text-sm text-danger sm:absolute sm:mt-12" role="alert">{error}</p>}
     </form>
   );
 }

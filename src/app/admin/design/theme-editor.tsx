@@ -190,6 +190,11 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
                 <LinkList links={t.nav} onChange={(nav) => set("nav", nav)} withBadge max={10} />
               </Panel>
               <Panel title="Footer">
+                <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={t.footer.showSignup !== false} onChange={(e) => patch("footer", { showSignup: e.target.checked })} />Show email signup above the footer</label>
+                {t.footer.showSignup !== false && <div className="grid gap-3 sm:grid-cols-2">
+                  <div><Label>Signup heading</Label><input className={field} value={t.footer.signupTitle} onChange={(e) => patch("footer", { signupTitle: e.target.value })} /></div>
+                  <div><Label>Signup text</Label><input className={field} value={t.footer.signupText} onChange={(e) => patch("footer", { signupText: e.target.value })} /></div>
+                </div>}
                 <div><Label>Tagline</Label><textarea rows={2} className={field} value={t.footer.tagline} onChange={(e) => patch("footer", { tagline: e.target.value })} /></div>
                 {t.footer.columns.map((col, ci) => (
                   <div key={ci} className="rounded-lg border border-line p-3">

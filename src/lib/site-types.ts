@@ -14,7 +14,7 @@ export interface Theme {
   corners: "square" | "rounded" | "soft";
   announcement: { enabled: boolean; text: string; href: string };
   nav: NavLink[];
-  footer: { tagline: string; columns: FooterColumn[]; bottomText: string };
+  footer: { tagline: string; columns: FooterColumn[]; bottomText: string; showSignup: boolean; signupTitle: string; signupText: string };
   contact: { email: string; phone: string; whatsapp: string; hours: string; location: string };
   social: { instagram: string; tiktok: string; facebook: string; x: string; youtube: string; whatsapp: string };
   text: Record<TextKey, string>;

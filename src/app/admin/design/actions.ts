@@ -58,6 +58,9 @@ function sanitizeTheme(input: Theme): Theme {
     footer: {
       tagline: clip(t.footer.tagline, 300),
       bottomText: clip(t.footer.bottomText, 200),
+      showSignup: t.footer.showSignup !== false,
+      signupTitle: clip(t.footer.signupTitle, 100),
+      signupText: clip(t.footer.signupText, 300),
       columns: (t.footer.columns ?? []).slice(0, 3).map((c) => ({
         title: clip(c.title, 40),
         links: (c.links ?? []).slice(0, 12).map((l) => ({ label: clip(l.label, 60), href: safeHref(l.href) })).filter((l) => l.label),

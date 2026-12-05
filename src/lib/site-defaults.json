@@ -124,7 +124,10 @@
           ]
         }
       ],
-      "bottomText": "Secure payments by Paystack · Mobile Money · Visa · Mastercard"
+      "bottomText": "Secure payments by Paystack · Mobile Money · Visa · Mastercard",
+      "showSignup": true,
+      "signupTitle": "Get 10% off your first order",
+      "signupText": "Join the KOTARE list for your welcome code, early access to new drops and members-only offers."
     },
     "social": {
       "instagram": "",

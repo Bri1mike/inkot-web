@@ -121,6 +121,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           <div className="space-y-1 p-4 text-sm">
             <div className="flex justify-between"><span>Subtotal</span><span>{formatGHS(order.subtotal_pesewas)}</span></div>
             <div className="flex justify-between"><span>{isPickup ? "Pickup" : "Delivery"}</span><span>{order.delivery_pesewas ? formatGHS(order.delivery_pesewas) : "Free"}</span></div>
+            {order.discount_pesewas > 0 && <div className="flex justify-between font-semibold text-flame"><span>Discount</span><span>−{formatGHS(order.discount_pesewas)}</span></div>}
             <div className="flex justify-between pt-2 text-base font-bold"><span>Total</span><span>{formatGHS(order.total_pesewas)}</span></div>
           </div>
         </div>

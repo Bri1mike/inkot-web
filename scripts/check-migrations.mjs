@@ -335,5 +335,44 @@ await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
   const women = await one(`select count(*)::int n from products where gender in ('women','unisex') and status = 'active'`);
   men.n > women.n ? ok(`demo range: ${men.n} for men, ${women.n} for women (unisex in both)`) : fail(JSON.stringify([men, women]));
 }
+
+console.log("\nDiscount codes & welcome offer");
+{
+  const kofi = { email: "kofi@example.com", phone: "0207654321", full_name: "Kofi Boateng", region: "Greater Accra", city: "Accra", address_line: "5 Ring Rd" };
+  const yaw = { ...kofi, email: "yaw@example.com", phone: "0261112222", full_name: "Yaw Asante" };
+  const sub = await one(`insert into newsletter_subscribers (email, source) values ('kofi@example.com', 'test') returning id`);
+  const w1 = (await one(`select issue_welcome_code($1) j`, [sub.id])).j;
+  const w2 = (await one(`select issue_welcome_code($1) j`, [sub.id])).j;
+  /^WELCOME-[A-Z0-9]{6}$/.test(w1.code) && w1.percent === 10 && w1.min_subtotal_pesewas === 15000 && w1.code === w2.code
+    ? ok(`subscriber gets one welcome code (${w1.code}): 10% off over GH₵150`) : fail(JSON.stringify([w1, w2]));
+  const small = (await one(`select check_discount($1, 'x@y.com', '0200000000', 10000, 3000) j`, [w1.code])).j;
+  !small.ok && small.error.startsWith("DISCOUNT_MIN_SUBTOTAL") ? ok("minimum spend is enforced") : fail(JSON.stringify(small));
+  const sv = await one(`select v.id from product_variants v join variant_stock s on s.variant_id = v.id where s.available >= 5 order by v.sku desc limit 1`);
+  const items = JSON.stringify([{ variant_id: sv.id, quantity: 3 }]);
+  const ko = await one(`select * from place_order_with_discount($1::jsonb, $2::jsonb, $3, null, 'delivery', null, 'paystack', $4)`,
+    [items, JSON.stringify(kofi), zone.id, w1.code.toLowerCase()]);
+  const expect = Math.round(ko.subtotal_pesewas * 0.1);
+  ko.discount_pesewas === expect && ko.total_pesewas === ko.subtotal_pesewas + ko.delivery_pesewas - expect
+    ? ok(`code applied at checkout: −${expect} pesewas, total recalculated`) : fail(JSON.stringify(ko));
+  const used = await one(`select uses from discount_codes where code = $1`, [w1.code]);
+  used.uses === 1 ? ok("code use is counted") : fail(JSON.stringify(used));
+  const before = await one(`select count(*)::int n from orders where email = 'yaw@example.com'`);
+  await expectError(`select place_order_with_discount($1::jsonb, $2::jsonb, $3, null, 'delivery', null, 'paystack', $4)`,
+    [items, JSON.stringify(yaw), zone.id, w1.code], "DISCOUNT_USED_UP", "a one-time code can't be used twice");
+  const after = await one(`select count(*)::int n, (select reserved from stock_levels where variant_id = $1) r from orders where email = 'yaw@example.com'`, [sv.id]);
+  after.n === before.n ? ok("a rejected code cancels the whole order, no stock held") : fail(JSON.stringify(after));
+  await db.query(`update orders set status = 'expired' where id = $1`, [ko.id]);
+  const rel = await one(`select c.uses, r.status from discount_codes c join discount_redemptions r on r.code_id = c.id where c.code = $1`, [w1.code]);
+  rel.uses === 0 && rel.status === "released" ? ok("an unpaid, expired order gives the code back") : fail(JSON.stringify(rel));
+  await db.query(`insert into discount_codes (code, kind, value, once_per_customer) values ('SAVE20', 'fixed', 2000, true), ('FREESHIP', 'free_delivery', 0, false)`);
+  const y1 = await one(`select * from place_order_with_discount($1::jsonb, $2::jsonb, $3, null, 'delivery', null, 'cod', 'SAVE20')`, [JSON.stringify([{ variant_id: sv.id, quantity: 1 }]), JSON.stringify(yaw), zone.id]);
+  y1.discount_pesewas === 2000 ? ok("fixed-amount campaign code works") : fail(JSON.stringify(y1));
+  await expectError(`select place_order_with_discount($1::jsonb, $2::jsonb, $3, null, 'delivery', null, 'cod', 'SAVE20')`,
+    [JSON.stringify([{ variant_id: sv.id, quantity: 1 }]), JSON.stringify(yaw), zone.id], "DISCOUNT_ALREADY_USED", "once-per-customer codes block a second use");
+  const fs = (await one(`select check_discount('freeship', 'a@b.com', '0200000001', 5000, $1) j`, [zone.fee_pesewas])).j;
+  fs.ok && fs.amount === zone.fee_pesewas ? ok("free-delivery code removes the delivery fee") : fail(JSON.stringify(fs));
+  const fo = (await one(`select check_discount($1, 'yaw@example.com', '0261112222', 20000, 3000) j`, [w1.code])).j;
+  !fo.ok && fo.error === "DISCOUNT_FIRST_ORDER" ? ok("welcome codes only work on a customer's first order") : fail(JSON.stringify(fo));
+}
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll database checks passed");
 process.exit(failures ? 1 : 0);

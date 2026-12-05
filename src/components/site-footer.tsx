@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./logo";
+import { NewsletterForm } from "./sections/client-widgets";
 import type { Theme } from "@/lib/site-types";
 
 const SOCIAL: { key: keyof Theme["social"]; label: string; url: (v: string) => string }[] = [
@@ -15,6 +16,20 @@ export function SiteFooter({ theme }: { theme: Theme }) {
   const socials = SOCIAL.filter((s) => theme.social[s.key]);
   return (
     <footer className="mt-24 bg-ink text-white">
+      {theme.footer.showSignup !== false && (
+        <div className="border-b border-white/10">
+          <div className="container-x flex flex-col items-start gap-6 py-10 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-md">
+              <p className="font-display text-2xl font-bold">{theme.footer.signupTitle}</p>
+              <p className="mt-1 text-sm text-white/70">{theme.footer.signupText}</p>
+            </div>
+            <div className="w-full md:max-w-md [&_form]:mx-0">
+              <NewsletterForm collect="email" buttonLabel="Get my code" successText="Welcome to KOTARE!" source="footer" dark />
+              <p className="mt-2 text-xs text-white/50">By signing up you agree to receive emails from us. Unsubscribe anytime. See our <Link href="/pages/privacy-policy" className="underline">privacy policy</Link>.</p>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="container-x grid gap-10 py-16 md:grid-cols-4">
         <div className="space-y-4">
           <Logo inverted brand={theme.brand} />

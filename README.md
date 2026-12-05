@@ -27,7 +27,7 @@ All money is stored in **pesewas** (GH₵1 = 100) to avoid rounding errors. Pric
 
 ### 1. Create the Supabase project
 1. Create a project at [supabase.com](https://supabase.com). Pick a region close to Ghana, such as `eu-west` (London/Frankfurt).
-2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0014`), then `seed.sql` and `seed_demo_media.sql` for demo data.
+2. Open **SQL Editor** and run each file in `supabase/migrations/` **in order** (`…0001` → `…0015`), then `seed.sql` and `seed_demo_media.sql` for demo data.
 3. *(Optional)* Run `supabase/seed.sql` to load 5 demo products with stock. You can archive them later.
 4. Go to **Authentication → URL Configuration**:
    - Site URL: your domain (e.g. `https://inkot.com.gh`)
@@ -173,3 +173,17 @@ Every scan that changes stock or an order is recorded with the staff member and 
 - The home page opens with a **Women | Men chooser** (a page-builder section, editable like any other). Choosing one opens **/women** or **/men** — department landing pages built in Website design → Pages.
 - From then on the shop, collections, search, product suggestions and every product section show only that department plus unisex pieces. The header shows **Women | Men** tabs to switch; going back to the home page clears the choice. The choice is kept in a browser cookie (`inkot_dept`, 30 days).
 - Set each product's department in the product editor (Women, Men or Both) and each collection's (Women & Men, Women only, Men only) on the Collections page.
+
+## Email (Brevo)
+
+Welcome codes and promotional emails go through [Brevo](https://www.brevo.com). Add these in Vercel → Settings → Environment Variables:
+
+| Variable | What it is |
+|---|---|
+| `BREVO_API_KEY` | Brevo → SMTP & API → API keys (secret) |
+| `BREVO_LIST_ID` | Number of the Brevo list new subscribers join |
+| `EMAIL_FROM` | Verified sender, e.g. `hello@kotaregh.com` |
+| `EMAIL_FROM_NAME` | Sender name, e.g. `KOTARE` |
+| `UNSUBSCRIBE_SECRET` | Optional: random string used to sign unsubscribe links |
+
+Without them, sign-ups and welcome codes are still saved; send the waiting emails from Admin → Subscribers once connected. Promotions are sent from Brevo → Campaigns to the subscribers list; promo codes are managed in Admin → Discounts.
