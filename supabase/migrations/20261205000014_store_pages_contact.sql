@@ -24,7 +24,7 @@ create policy "team updates message status" on public.contact_messages for updat
 revoke update on public.contact_messages from authenticated;
 grant update (status) on public.contact_messages to authenticated;
 
-create or replace function public.contact_message_handled() returns trigger language plpgsql as $$
+create or replace function public.contact_message_handled() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.status is distinct from old.status then
     new.handled_by := case when new.status = 'handled' then auth.uid() end;
