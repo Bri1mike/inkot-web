@@ -4,19 +4,24 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { getCollections } from "@/lib/catalog";
 import { getDept } from "@/lib/department-server";
-import { DEPT_LABEL } from "@/lib/department";
+import { DEPT_LABEL, isDept } from "@/lib/department";
+import { RememberDept } from "@/components/department-switch";
 
 export const metadata: Metadata = { title: "Collections" };
 
-export default async function CollectionsPage() {
-  const dept = await getDept();
+export default async function CollectionsPage({ searchParams }: { searchParams: Promise<{ dept?: string }> }) {
+  const sp = await searchParams;
+  const cookieDept = await getDept();
+  const urlDept = isDept(sp.dept) ? sp.dept : null;
+  const dept = urlDept ?? cookieDept;
   const collections = await getCollections(dept);
   return (
     <div className="container-x py-10">
+      {urlDept && urlDept !== cookieDept && <RememberDept dept={urlDept} />}
       <h1 className="h-display mb-8 text-4xl">{dept ? DEPT_LABEL[dept] + " · Collections" : "Collections"}</h1>
       <div className="grid gap-4 sm:grid-cols-2">
         {collections.map((c) => (
-          <Link key={c.id} href={`/shop?collection=${c.slug}`}
+          <Link key={c.id} href={`/shop?${dept ? `dept=${dept}&` : ""}collection=${c.slug}`}
             className={`group relative flex min-h-72 items-end justify-between overflow-hidden rounded-2xl p-8 ${c.image_url ? "text-white" : "card hover:border-ink"}`}>
             {c.image_url && (
               <>

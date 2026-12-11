@@ -5,12 +5,14 @@ import { FONTS, type FontKey, type NavLink, type TextKey, type Theme } from "@/l
 import { MEDIA_GUIDE } from "@/lib/site-sections";
 import { saveTheme } from "./actions";
 import { ColorInput, field, Label, MediaInput, Panel, SaveBar, Segmented, Toggle } from "./ui";
+import { LinkSuggestions, MenusTab, NavEditor, type LinkSuggestion } from "./menu-editor";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "brand", label: "Logo & colours" },
   { key: "type", label: "Fonts & sizes" },
   { key: "style", label: "Buttons & corners" },
+  { key: "menus", label: "Menus" },
   { key: "header", label: "Header & footer" },
   { key: "text", label: "Store text" },
   { key: "seo", label: "SEO, contact & social" },
@@ -51,7 +53,7 @@ const TEXT_LABELS: { key: TextKey; label: string; help?: string }[] = [
   { key: "shopAllTitle", label: "Shop page title" },
 ];
 
-export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: Theme }) {
+export function ThemeEditor({ initial, defaults, linkSuggestions = [] }: { initial: Theme; defaults: Theme; linkSuggestions?: LinkSuggestion[] }) {
   const [saved, setSaved] = useState(initial);
   const [t, setT] = useState(initial);
   const [tab, setTab] = useState<Tab>("brand");
@@ -75,6 +77,7 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
 
   return (
     <div>
+      <LinkSuggestions id="menu-link-suggestions" items={linkSuggestions} />
       <SaveBar dirty={dirty} saving={pending} onSave={save} onReset={() => setT(saved)} message={msg} error={err} saveLabel="Save & publish" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
         <div className="min-w-0">
@@ -179,6 +182,10 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
             </Panel>
           )}
 
+          {tab === "menus" && (
+            <MenusTab menus={t.menus} defaults={defaults.menus} onChange={(m) => set("menus", m)} listId="menu-link-suggestions" />
+          )}
+
           {tab === "header" && (
             <div className="space-y-4">
               <Panel title="Announcement bar" description="The thin strip at the very top of every page.">
@@ -186,8 +193,8 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
                 <div><Label>Message</Label><input className={field} value={t.announcement.text} onChange={(e) => patch("announcement", { text: e.target.value })} /></div>
                 <div><Label help="Optional — makes the message clickable.">Link</Label><input className={field} placeholder="/shop" value={t.announcement.href} onChange={(e) => patch("announcement", { href: e.target.value })} /></div>
               </Panel>
-              <Panel title="Menu links" description="Shown in the header (and the mobile menu). Link to /shop, /collections, /pages/your-page or any web address.">
-                <LinkList links={t.nav} onChange={(nav) => set("nav", nav)} withBadge max={10} />
+              <Panel title="Menu links" description="Shown in the header next to the Women / Men tabs (and in the mobile menu). Give an item dropdown links to show a small menu when someone hovers it. The Women and Men dropdowns are edited in the Menus tab.">
+                <NavEditor nav={t.nav} onChange={(nav) => set("nav", nav)} listId="menu-link-suggestions" />
               </Panel>
               <Panel title="Footer">
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={t.footer.showSignup !== false} onChange={(e) => patch("footer", { showSignup: e.target.checked })} />Show email signup above the footer</label>

@@ -25,6 +25,11 @@ export function mergeTheme(saved: Partial<Theme> | null | undefined): Theme {
     text: { ...d.text, ...(s.text ?? {}) },
     seo: { ...d.seo, ...(s.seo ?? {}) },
     nav: s.nav ?? d.nav,
+    menus: {
+      hideEmpty: s.menus?.hideEmpty ?? d.menus.hideEmpty,
+      women: s.menus?.women ?? d.menus.women,
+      men: s.menus?.men ?? d.menus.men,
+    },
   };
 }
 

@@ -41,7 +41,29 @@
       },
       {
         "label": "Shop",
-        "href": "/shop"
+        "href": "/shop",
+        "children": [
+          {
+            "label": "All products",
+            "href": "/shop"
+          },
+          {
+            "label": "New in",
+            "href": "/shop?sort=new"
+          },
+          {
+            "label": "Best sellers",
+            "href": "/shop?sort=best"
+          },
+          {
+            "label": "Shop women",
+            "href": "/women"
+          },
+          {
+            "label": "Shop men",
+            "href": "/men"
+          }
+        ]
       },
       {
         "label": "Collections",
@@ -160,6 +182,225 @@
       "whatsapp": "+233 20 000 0000",
       "hours": "Monday to Saturday, 9am – 6pm",
       "location": ""
+    },
+    "menus": {
+      "hideEmpty": false,
+      "men": {
+        "columns": [
+          {
+            "title": "Featured",
+            "links": [
+              {
+                "label": "New in",
+                "href": "/shop?dept=men&sort=new"
+              },
+              {
+                "label": "Best sellers",
+                "href": "/shop?dept=men&sort=best"
+              },
+              {
+                "label": "Under GH₵200",
+                "href": "/shop?dept=men&max=200"
+              },
+              {
+                "label": "Collections",
+                "href": "/collections?dept=men"
+              },
+              {
+                "label": "Student discount",
+                "href": "/students",
+                "badge": "15%"
+              }
+            ],
+            "href": "/shop?dept=men&sort=new"
+          },
+          {
+            "title": "Tops",
+            "links": [
+              {
+                "label": "T-shirts",
+                "href": "/shop?dept=men&category=t-shirts"
+              },
+              {
+                "label": "Shirts",
+                "href": "/shop?dept=men&category=shirts"
+              },
+              {
+                "label": "Polos",
+                "href": "/shop?dept=men&category=polos"
+              },
+              {
+                "label": "Singlets & vests",
+                "href": "/shop?dept=men&category=singlets"
+              },
+              {
+                "label": "Hoodies & sweatshirts",
+                "href": "/shop?dept=men&category=hoodies"
+              },
+              {
+                "label": "Jackets",
+                "href": "/shop?dept=men&category=jackets"
+              }
+            ],
+            "href": "/shop?dept=men&category=t-shirts,shirts,polos,singlets,hoodies,jackets&title=Tops"
+          },
+          {
+            "title": "Bottoms",
+            "links": [
+              {
+                "label": "Trousers",
+                "href": "/shop?dept=men&category=trousers"
+              },
+              {
+                "label": "Joggers",
+                "href": "/shop?dept=men&category=joggers"
+              },
+              {
+                "label": "Jeans",
+                "href": "/shop?dept=men&category=jeans"
+              },
+              {
+                "label": "Shorts",
+                "href": "/shop?dept=men&category=shorts"
+              }
+            ],
+            "href": "/shop?dept=men&category=trousers,joggers,jeans,shorts&title=Bottoms"
+          },
+          {
+            "title": "Sets & extras",
+            "links": [
+              {
+                "label": "Co-ord sets",
+                "href": "/shop?dept=men&category=sets"
+              },
+              {
+                "label": "Accessories",
+                "href": "/shop?dept=men&category=accessories"
+              }
+            ],
+            "href": "/shop?dept=men&category=sets,accessories&title=Sets+%26+extras"
+          }
+        ],
+        "promo": {
+          "enabled": true,
+          "title": "Model for KOTARE",
+          "text": "Be the face of our next street shoot in Accra.",
+          "href": "/model",
+          "imageUrl": null
+        }
+      },
+      "women": {
+        "columns": [
+          {
+            "title": "Featured",
+            "links": [
+              {
+                "label": "New in",
+                "href": "/shop?dept=women&sort=new"
+              },
+              {
+                "label": "Best sellers",
+                "href": "/shop?dept=women&sort=best"
+              },
+              {
+                "label": "Under GH₵200",
+                "href": "/shop?dept=women&max=200"
+              },
+              {
+                "label": "Collections",
+                "href": "/collections?dept=women"
+              },
+              {
+                "label": "Student discount",
+                "href": "/students",
+                "badge": "15%"
+              }
+            ],
+            "href": "/shop?dept=women&sort=new"
+          },
+          {
+            "title": "Tops",
+            "links": [
+              {
+                "label": "Tops & blouses",
+                "href": "/shop?dept=women&category=tops"
+              },
+              {
+                "label": "T-shirts",
+                "href": "/shop?dept=women&category=t-shirts"
+              },
+              {
+                "label": "Shirts",
+                "href": "/shop?dept=women&category=shirts"
+              },
+              {
+                "label": "Hoodies & sweatshirts",
+                "href": "/shop?dept=women&category=hoodies"
+              },
+              {
+                "label": "Jackets",
+                "href": "/shop?dept=women&category=jackets"
+              }
+            ],
+            "href": "/shop?dept=women&category=tops,t-shirts,shirts,hoodies,jackets&title=Tops"
+          },
+          {
+            "title": "Dresses & sets",
+            "links": [
+              {
+                "label": "Dresses",
+                "href": "/shop?dept=women&category=dresses"
+              },
+              {
+                "label": "Co-ord sets",
+                "href": "/shop?dept=women&category=sets"
+              },
+              {
+                "label": "Jumpsuits & playsuits",
+                "href": "/shop?dept=women&category=jumpsuits"
+              },
+              {
+                "label": "Accessories",
+                "href": "/shop?dept=women&category=accessories"
+              }
+            ],
+            "href": "/shop?dept=women&category=dresses,sets,jumpsuits&title=Dresses+%26+sets"
+          },
+          {
+            "title": "Bottoms",
+            "links": [
+              {
+                "label": "Trousers",
+                "href": "/shop?dept=women&category=trousers"
+              },
+              {
+                "label": "Jeans",
+                "href": "/shop?dept=women&category=jeans"
+              },
+              {
+                "label": "Skirts",
+                "href": "/shop?dept=women&category=skirts"
+              },
+              {
+                "label": "Shorts",
+                "href": "/shop?dept=women&category=shorts"
+              },
+              {
+                "label": "Joggers",
+                "href": "/shop?dept=women&category=joggers"
+              }
+            ],
+            "href": "/shop?dept=women&category=trousers,jeans,skirts,shorts,joggers&title=Bottoms"
+          }
+        ],
+        "promo": {
+          "enabled": true,
+          "title": "Model for KOTARE",
+          "text": "Be the face of our next street shoot in Accra.",
+          "href": "/model",
+          "imageUrl": null
+        }
+      }
     }
   },
   "homeSections": [

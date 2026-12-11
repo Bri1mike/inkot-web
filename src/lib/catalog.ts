@@ -22,12 +22,14 @@ export async function getProducts(opts: {
 } = {}): Promise<ProductWithRelations[]> {
   if (!isSupabaseConfigured()) return [];
   const sb = createPublicClient();
-  let catId: string | undefined;
+  let catIds: string[] | undefined;
   let colId: string | undefined;
   if (opts.category) {
-    const { data } = await sb.from("categories").select("id").eq("slug", opts.category).maybeSingle();
-    if (!data) return [];
-    catId = data.id;
+    // One slug, or several separated by commas (e.g. all "Tops" from the menu).
+    const slugs = opts.category.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 20);
+    const { data } = await sb.from("categories").select("id").in("slug", slugs);
+    if (!data?.length) return [];
+    catIds = data.map((c) => c.id);
   }
   if (opts.collection) {
     const { data } = await sb.from("collections").select("id").eq("slug", opts.collection).maybeSingle();
@@ -36,7 +38,7 @@ export async function getProducts(opts: {
   }
 
   let query = sb.from("products").select(PRODUCT_SELECT).eq("status", "active");
-  if (catId) query = query.eq("category_id", catId);
+  if (catIds) query = catIds.length === 1 ? query.eq("category_id", catIds[0]) : query.in("category_id", catIds);
   if (colId) query = query.eq("collection_id", colId);
   if (opts.featured) query = query.eq("is_featured", true);
   if (opts.dept) query = query.in("gender", [opts.dept, "unisex"]);
@@ -160,4 +162,21 @@ export async function getProductReviews(productId: string) {
   // Postgres numbers can arrive as strings; normalise them once here.
   const r = raw ? (Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v == null ? null : Number(v)])) as unknown as import("@/components/product-reviews").Rating) : null;
   return { rating: r && r.total > 0 ? r : null, reviews: (reviews ?? []) as import("@/components/product-reviews").Review[] };
+}
+
+/** Category slugs that have at least one live product, per department (unisex counts for both). */
+export async function getCategoryAvailability(): Promise<{ women: string[]; men: string[]; all: string[] }> {
+  const empty = { women: [], men: [], all: [] };
+  if (!isSupabaseConfigured()) return empty;
+  const { data, error } = await createPublicClient().from("products").select("gender, category:categories(slug)").eq("status", "active");
+  if (error || !data) return empty;
+  const out = { women: new Set<string>(), men: new Set<string>(), all: new Set<string>() };
+  for (const p of data as unknown as { gender: string | null; category: { slug: string } | null }[]) {
+    const slug = p.category?.slug;
+    if (!slug) continue;
+    out.all.add(slug);
+    if (p.gender === "women" || p.gender === "unisex" || !p.gender) out.women.add(slug);
+    if (p.gender === "men" || p.gender === "unisex" || !p.gender) out.men.add(slug);
+  }
+  return { women: [...out.women], men: [...out.men], all: [...out.all] };
 }

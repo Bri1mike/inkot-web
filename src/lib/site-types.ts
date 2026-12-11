@@ -1,6 +1,12 @@
 // Shared types for the website designer (theme + section-based pages).
 
-export interface NavLink { label: string; href: string; badge?: string }
+export interface NavLink { label: string; href: string; badge?: string; children?: MenuLink[] }
+export interface MenuLink { label: string; href: string; badge?: string }
+/** A column in a department dropdown: a heading (optionally a link) and its links. */
+export interface MenuColumn { title: string; href?: string; links: MenuLink[] }
+/** Optional card on the right of a department dropdown. */
+export interface MenuPromo { enabled: boolean; title: string; text: string; href: string; imageUrl: string | null }
+export interface MegaMenu { columns: MenuColumn[]; promo: MenuPromo }
 export interface FooterColumn { title: string; links: NavLink[] }
 
 export interface Theme {
@@ -14,6 +20,8 @@ export interface Theme {
   corners: "square" | "rounded" | "soft";
   announcement: { enabled: boolean; text: string; href: string };
   nav: NavLink[];
+  /** Dropdowns under the Women / Men tabs in the header. */
+  menus: { women: MegaMenu; men: MegaMenu; hideEmpty: boolean };
   footer: { tagline: string; columns: FooterColumn[]; bottomText: string; showSignup: boolean; signupTitle: string; signupText: string };
   contact: { email: string; phone: string; whatsapp: string; hours: string; location: string };
   social: { instagram: string; tiktok: string; facebook: string; x: string; youtube: string; whatsapp: string };

@@ -11,8 +11,8 @@ export function readDept(): Dept | null {
   return m && isDept(m[1]) ? m[1] : null;
 }
 
-/** Women | Men tabs in the header. The active one is the department being browsed. */
-export function DepartmentSwitch({ className, large = false }: { className?: string; large?: boolean }) {
+/** The department being browsed (from the page, or remembered on this device). */
+export function useActiveDept(): Dept | null {
   const path = usePathname();
   const [dept, setDept] = useState<Dept | null>(null);
   useEffect(() => {
@@ -21,6 +21,12 @@ export function DepartmentSwitch({ className, large = false }: { className?: str
     window.addEventListener("inkot-dept", sync);
     return () => window.removeEventListener("inkot-dept", sync);
   }, [path]);
+  return dept;
+}
+
+/** Women | Men tabs in the header. The active one is the department being browsed. */
+export function DepartmentSwitch({ className, large = false }: { className?: string; large?: boolean }) {
+  const dept = useActiveDept();
   return (
     <nav aria-label="Department" className={cn("flex items-center rounded-full bg-paper p-0.5", className)}>
       {DEPTS.map((d) => (

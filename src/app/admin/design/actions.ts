@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStaff, dbError } from "@/lib/admin";
 import { mergeTheme } from "@/lib/site";
-import { FONTS, type Section, type Theme } from "@/lib/site-types";
+import { FONTS, type MegaMenu, type MenuLink, type Section, type Theme } from "@/lib/site-types";
 import { PAGE_TEMPLATES, SECTION_BY_TYPE, newSection } from "@/lib/site-sections";
 
 type Result = { ok?: boolean; error?: string; id?: string; slug?: string };
@@ -54,7 +54,15 @@ function sanitizeTheme(input: Theme): Theme {
     },
     corners: (["square", "rounded", "soft"] as const).includes(t.corners) ? t.corners : "rounded",
     announcement: { enabled: Boolean(t.announcement.enabled), text: clip(t.announcement.text, 200), href: safeHref(t.announcement.href) },
-    nav: (t.nav ?? []).slice(0, 10).map((l) => ({ label: clip(l.label, 40), href: safeHref(l.href), ...(l.badge ? { badge: clip(l.badge, 12) } : {}) })).filter((l) => l.label),
+    nav: (t.nav ?? []).slice(0, 10).map((l) => ({
+      label: clip(l.label, 40), href: safeHref(l.href), ...(l.badge ? { badge: clip(l.badge, 12) } : {}),
+      ...(l.children?.length ? { children: cleanLinks(l.children, 12) } : {}),
+    })).filter((l) => l.label),
+    menus: {
+      hideEmpty: Boolean(t.menus?.hideEmpty),
+      women: cleanMenu(t.menus?.women, d.menus.women),
+      men: cleanMenu(t.menus?.men, d.menus.men),
+    },
     footer: {
       tagline: clip(t.footer.tagline, 300),
       bottomText: clip(t.footer.bottomText, 200),
@@ -70,6 +78,25 @@ function sanitizeTheme(input: Theme): Theme {
     social: Object.fromEntries(Object.keys(d.social).map((k) => [k, clip((t.social as Record<string, string>)[k], 200).trim()])) as Theme["social"],
     text: Object.fromEntries(Object.keys(d.text).map((k) => [k, clip((t.text as Record<string, string>)[k], 200) || (d.text as Record<string, string>)[k]])) as Theme["text"],
     seo: { title: clip(t.seo.title, 120) || d.seo.title, description: clip(t.seo.description, 320) },
+  };
+}
+
+function cleanLinks(links: MenuLink[] | undefined, max: number): MenuLink[] {
+  return (links ?? []).slice(0, max)
+    .map((l) => ({ label: clip(l.label, 50), href: safeHref(l.href), ...(l.badge ? { badge: clip(l.badge, 12) } : {}) }))
+    .filter((l) => l.label);
+}
+
+function cleanMenu(m: MegaMenu | undefined, fallback: MegaMenu): MegaMenu {
+  if (!m) return fallback;
+  return {
+    columns: (m.columns ?? []).slice(0, 5).map((c) => ({
+      title: clip(c.title, 40), ...(c.href ? { href: safeHref(c.href) } : {}), links: cleanLinks(c.links, 12),
+    })).filter((c) => c.title || c.links.length),
+    promo: {
+      enabled: Boolean(m.promo?.enabled), title: clip(m.promo?.title, 60), text: clip(m.promo?.text, 140),
+      href: safeHref(m.promo?.href), imageUrl: safeUrl(m.promo?.imageUrl ?? null),
+    },
   };
 }
 
