@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, BarChart3, Boxes, ClipboardList, History, LayoutGrid, Package, Palette, ScanLine, Tag, Settings, ShoppingCart, Truck, Users, Inbox, BadgePercent, Star, GraduationCap, Camera } from "lucide-react";
+import { Activity, BarChart3, Boxes, ClipboardList, History, LayoutGrid, Package, Palette, ScanLine, Tag, Settings, ShoppingCart, Truck, Users, Inbox, BadgePercent, Star, GraduationCap, Camera, Download } from "lucide-react";
 import type { Permission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ const ITEMS: { href: string; label: string; icon: typeof BarChart3; exact?: bool
   { href: "/admin/reviews", label: "Reviews", icon: Star, perm: "catalog" },
   { href: "/scan", label: "Phone scanner", icon: ScanLine, anyOf: ["sales", "scanner", "orders", "inventory", "purchasing"] },
   { href: "/admin/products", label: "Products", icon: Package, perm: "catalog" },
+  { href: "/admin/imports", label: "Import products", icon: Download, perm: "catalog" },
   { href: "/admin/collections", label: "Collections", icon: LayoutGrid, perm: "catalog" },
   { href: "/admin/inventory", label: "Inventory", icon: Boxes, exact: true, perm: "inventory" },
   { href: "/admin/inventory/movements", label: "Stock ledger", icon: History, perm: "inventory" },

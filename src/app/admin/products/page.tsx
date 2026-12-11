@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus , Download } from "lucide-react";
 import { requireStaff } from "@/lib/admin";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -32,7 +32,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   return (
     <>
       <PageHeader title="Products" description="Your catalogue. Each product has variants (colour × size), each with its own SKU and stock."
-        actions={<Link href="/admin/products/new" className="btn-accent btn-sm"><Plus className="size-4" /> New product</Link>} />
+        actions={<div className="flex gap-2"><Link href="/admin/imports" className="btn-outline btn-sm"><Download className="size-4" /> Import</Link><Link href="/admin/products/new" className="btn-accent btn-sm"><Plus className="size-4" /> New product</Link></div>} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1">
           {["all", "active", "draft", "archived"].map((s) => (

@@ -21,6 +21,7 @@ export async function runHousekeeping() {
     const { error } = await sb.from("model_applications").delete().eq("id", a.id);
     if (!error) models++;
   }
+  await sb.from("import_captures").delete().lt("created_at", new Date(Date.now() - 2 * 86400_000).toISOString());
   await sb.from("student_verifications").delete().lt("created_at", new Date(Date.now() - 7 * 86400_000).toISOString());
   return { models };
 }
