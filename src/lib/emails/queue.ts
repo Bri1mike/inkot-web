@@ -167,6 +167,39 @@ async function render(row: Row): Promise<Rendered> {
         + button("Treat yourself", `${env.siteUrl}/?promo=${pl.code}`);
       return { subject, html: shell({ title: subject, preheader: "Your referral reward is inside.", body }), tags: ["referral_reward"] };
     }
+
+    case "model_application":
+    case "model_application_team": {
+      const { data: a } = await sb().from("model_applications").select("*").eq("id", String(pl.application_id)).maybeSingle();
+      if (!a) return null;
+      if (row.kind === "model_application") {
+        const subject = "We've got your KOTARE model application";
+        const body = h1(`Thanks for applying, ${esc(firstName(a.full_name))}!`)
+          + p("We've received your application to model for KOTARE. Our team looks at every application and will get in touch by email or WhatsApp when there's a shoot that fits you.")
+          + infoBox("What happens next", [
+            "We review your photos and details.",
+            "If you're a fit, we contact you with the date, place and outfits.",
+            "You agree to the details, including how photos will be used, before any shoot.",
+          ])
+          + p(`<b>Stay safe:</b> KOTARE will only contact you from this email address or our official WhatsApp, and we will <b>never</b> ask you to pay to model. If anyone asks you for money in our name, please tell us.`)
+          + button("Follow our latest drops", `${env.siteUrl}/shop?sort=new`);
+        return { subject, html: shell({ title: subject, preheader: "Our team will be in touch when there's a shoot that fits.", body }), tags: ["model_application"] };
+      }
+      const age = Math.floor((Date.now() - new Date(a.date_of_birth).getTime()) / (365.25 * 86400_000));
+      const subject = `New model application: ${a.full_name}`;
+      const body = h1("New model application")
+        + infoBox(a.full_name, [
+          `${age} years old · ${a.city}`,
+          `Models: ${({ women: "Womenswear", men: "Menswear", both: "Womenswear and menswear" } as Record<string, string>)[a.model_for] ?? a.model_for}`,
+          [a.height_cm && `${a.height_cm} cm`, a.top_size && `Top ${a.top_size}`, a.bottom_size && `Bottom ${a.bottom_size}`].filter(Boolean).join(" · "),
+          `Experience: ${({ none: "None yet", some: "A little", professional: "Professional" } as Record<string, string>)[a.experience] ?? a.experience}`,
+          a.instagram ? `Instagram: @${a.instagram}` : "", a.tiktok ? `TikTok: @${a.tiktok}` : "",
+          `${a.phone} · ${a.email}`,
+        ])
+        + (a.about ? p(esc(a.about)) : "")
+        + button("See photos and reply", `${env.siteUrl}/admin/models`);
+      return { subject, html: shell({ title: subject, preheader: `${a.full_name}, ${a.city}`, body }), tags: ["model_application_team"] };
+    }
   }
   return null;
 }

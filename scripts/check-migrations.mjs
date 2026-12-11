@@ -202,7 +202,7 @@ await expectError(`delete from audit_log`, [], "append-only", "activity log cann
 console.log("Website designer");
 await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
 const home = await one(`select kind, status, jsonb_array_length(sections) n from pages where slug = 'home'`);
-home.kind === "home" && home.status === "published" && home.n === 6 ? ok("home page seeded with 6 sections (chooser + 5)") : fail(JSON.stringify(home));
+home.kind === "home" && home.status === "published" && home.n === 7 ? ok("home page seeded with 7 sections (chooser + 5 + Join KOTARE)") : fail(JSON.stringify(home));
 const designer = await one(`insert into auth.users (email) values ('designer@inkot.test') returning id`);
 await db.query(`update profiles set role = 'staff', permissions = '{design}' where id = $1`, [designer.id]);
 await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [designer.id]);
@@ -433,6 +433,25 @@ console.log("\nOrder emails, referrals, alerts, wishlist, reviews");
   const rank = await one(`select count(*)::int n from product_sales_rank()`);
   const vs = await one(`select count(*)::int n from catalog_variant_stock()`);
   rank.n > 0 && vs.n > 0 ? ok("best-seller ranking and per-size stock available for the shop") : fail(JSON.stringify([rank, vs]));
+}
+
+console.log("\nStudent discount & model applications");
+{
+  const dom = async (e) => (await one(`select * from student_domain_status($1)`, [e]));
+  const a = await dom("kwame.mensah@st.ug.edu.gh"), b = await dom("staff@ug.edu.gh"), c = await dom("ama@gmail.com"), d = await dom("x@st.upsa.edu.gh");
+  a.ok && a.institution === "University of Ghana" ? ok("UG student email accepted") : fail(JSON.stringify(a));
+  !b.ok ? ok("UG staff email refused") : fail(JSON.stringify(b));
+  !c.ok ? ok("Gmail refused") : fail(JSON.stringify(c));
+  d.ok ? ok("other .edu.gh student emails accepted") : fail(JSON.stringify(d));
+  const s1 = await one(`select * from issue_student_code('Kwame.Mensah@st.ug.edu.gh', 'Kwame', 'University of Ghana')`);
+  const s2 = await one(`select * from issue_student_code('kwame.mensah@st.ug.edu.gh', '', 'University of Ghana')`);
+  s1.code.startsWith("STU-") && s1.value === 15 && s1.max_uses === 3 && !s1.once_per_customer && s1.code === s2.code
+    ? ok(`verified student gets one personal 15% code (${s1.code}), reused on repeat`) : fail(JSON.stringify([s1, s2]));
+  const chk = (await one(`select check_discount($1, 'kwame@gmail.com', '0244111222', 20000, 3000) j`, [s1.code])).j;
+  chk.ok && chk.amount === 3000 ? ok("student code works at checkout with any email (15% of GH₵200)") : fail(JSON.stringify(chk));
+  await expectError(`insert into model_applications (full_name, email, phone, date_of_birth, city, model_for, photos) values ('Young', 'y@example.com', '0244000000', current_date - interval '16 years', 'Accra', 'women', '{a.jpg}')`, [], "check", "model applicants must be 18 or older");
+  await db.query(`insert into model_applications (full_name, email, phone, date_of_birth, city, model_for, photos) values ('Esi Ofori', 'esi@example.com', '0244000000', '2000-01-01', 'Accra', 'women', '{a.jpg,b.jpg}')`);
+  ok("adult model application saved");
 }
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll database checks passed");
 process.exit(failures ? 1 : 0);
