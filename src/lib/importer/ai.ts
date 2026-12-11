@@ -15,7 +15,10 @@ export interface Organized {
 }
 
 const GATEWAY = "https://ai-gateway.vercel.sh/v1/chat/completions";
-const MODEL = process.env.IMPORT_AI_MODEL || "anthropic/claude-haiku-5.5";
+// Tried in order: if Vercel's free tier refuses a model, the next one is used.
+const MODELS = process.env.IMPORT_AI_MODEL
+  ? [process.env.IMPORT_AI_MODEL]
+  : ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "google/gemini-2.5-flash-lite", "google/gemini-3.1-flash-lite"];
 
 async function gatewayToken(): Promise<string | null> {
   if (process.env.AI_GATEWAY_API_KEY) return process.env.AI_GATEWAY_API_KEY;
@@ -65,7 +68,7 @@ export function organizeBasic(p: ImportedProduct, slugs: string[]): Organized {
 }
 
 /** Translates and organises the product with Claude via Vercel AI Gateway. Falls back to organizeBasic. */
-export async function organizeProduct(p: ImportedProduct, categories: { slug: string; name: string }[]): Promise<{ result: Organized; translated: boolean; note?: string }> {
+export async function organizeProduct(p: ImportedProduct, categories: { slug: string; name: string }[]): Promise<{ result: Organized; translated: boolean; note?: string; model?: string }> {
   const slugs = categories.map((c) => c.slug);
   const basic = organizeBasic(p, slugs);
   const token = await gatewayToken();
@@ -88,16 +91,24 @@ gender ("women", "men" or "unisex"),
 tags (3-6 lowercase style words, e.g. "streetwear", "linen", "summer").
 Translate any Chinese or other language into natural English.`;
   try {
-    const res = await fetch(GATEWAY, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 1500, temperature: 0.3, messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify(input) }] }),
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!res.ok) {
-      const body = (await res.text()).slice(0, 200);
-      console.error("import ai", res.status, body);
-      return { result: basic, translated: false, note: res.status === 401 || res.status === 403 ? "AI translation isn't connected yet, so the text was kept as imported." : "AI translation was unavailable, so the text was kept as imported." };
+    let res: Response | null = null, model = "";
+    for (const m of MODELS) {
+      model = m;
+      res = await fetch(GATEWAY, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ model: m, max_tokens: 1500, temperature: 0.3, messages: [{ role: "system", content: system }, { role: "user", content: JSON.stringify(input) }] }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (res.ok) break;
+      const body = (await res.text()).slice(0, 300);
+      console.error("import ai", m, res.status, body);
+      // Model not allowed on this plan or not found: try the next one. Anything else: stop.
+      if (!(res.status === 403 && /tier|access|credit/i.test(body)) && res.status !== 404 && res.status !== 400) break;
+    }
+    if (!res || !res.ok) {
+      const status = res?.status ?? 0;
+      return { result: basic, translated: false, note: status === 401 ? "AI translation isn't connected yet, so the text was kept as imported." : status === 403 || status === 402 ? "AI translation needs AI Gateway credit on Vercel, so the text was kept as imported." : "AI translation was unavailable, so the text was kept as imported." };
     }
     const data = await res.json() as { choices?: { message?: { content?: string } }[] };
     const text = data.choices?.[0]?.message?.content ?? "";
@@ -110,7 +121,7 @@ Translate any Chinese or other language into natural English.`;
     });
     const sizes = p.sizes.map((s, i) => ({ original: s, name: clean(Array.isArray(json.sizes) ? json.sizes[i]?.name : "", 20) || basic.sizes[i].name }));
     return {
-      translated: true,
+      translated: true, model,
       result: {
         name: clean(json.name, 80) || basic.name,
         description: clean(json.description, 2500) || basic.description,
