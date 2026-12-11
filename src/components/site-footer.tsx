@@ -30,7 +30,7 @@ export function SiteFooter({ theme }: { theme: Theme }) {
           </div>
         </div>
       )}
-      <div className="container-x grid gap-10 py-16 md:grid-cols-4">
+      <div className="container-x grid gap-10 py-16 md:grid-cols-3 lg:grid-cols-5">
         <div className="space-y-4">
           <Logo inverted brand={theme.brand} />
           <p className="max-w-xs text-sm text-white/60">{theme.footer.tagline}</p>
@@ -40,7 +40,7 @@ export function SiteFooter({ theme }: { theme: Theme }) {
             </div>
           )}
         </div>
-        {theme.footer.columns.slice(0, 3).map((col) => (
+        {theme.footer.columns.slice(0, 4).map((col) => (
           <div key={col.title}>
             <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-white/40">{col.title}</p>
             <ul className="space-y-2 text-sm text-white/80">

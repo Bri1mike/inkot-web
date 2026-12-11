@@ -207,7 +207,7 @@ export function ThemeEditor({ initial, defaults }: { initial: Theme; defaults: T
                       onChange={(links) => patch("footer", { columns: t.footer.columns.map((c, i) => (i === ci ? { ...c, links } : c)) })} />
                   </div>
                 ))}
-                {t.footer.columns.length < 3 && (
+                {t.footer.columns.length < 4 && (
                   <button type="button" onClick={() => patch("footer", { columns: [...t.footer.columns, { title: "New column", links: [] }] })} className="btn-outline btn-sm"><Plus className="size-3.5" />Add column</button>
                 )}
                 <div><Label>Bottom line</Label><input className={field} value={t.footer.bottomText} onChange={(e) => patch("footer", { bottomText: e.target.value })} /></div>
